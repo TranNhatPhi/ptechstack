@@ -669,7 +669,12 @@ fn cmd_init(root: &Path, name: Option<String>, from_registry: Option<PathBuf>) -
 
 fn cmd_install(root: &Path, source: &str, subdir: Option<String>) -> Result<()> {
     let mut config = load_or_default_config(root)?;
-    let (kind, pack_name, location, git_url, git_ref) = parse_pack_source(source)?;
+    let parsed = parse_pack_source(source)?;
+    let kind = parsed.kind;
+    let pack_name = parsed.name;
+    let location = parsed.location;
+    let git_url = parsed.git_url;
+    let git_ref = parsed.git_ref;
 
     let packs_dir = root.join(".pstack").join("packs");
     fs::create_dir_all(&packs_dir)?;
@@ -1128,15 +1133,15 @@ fn load_merged_registry(root: &Path, config: &ProjectConfig) -> Result<Registry>
     Ok(merged)
 }
 
-fn parse_pack_source(
-    source: &str,
-) -> Result<(
-    RegistrySourceKind,
-    String,
-    String,
-    Option<String>,
-    Option<String>,
-)> {
+struct ParsedPackSource {
+    kind: RegistrySourceKind,
+    name: String,
+    location: String,
+    git_url: Option<String>,
+    git_ref: Option<String>,
+}
+
+fn parse_pack_source(source: &str) -> Result<ParsedPackSource> {
     if let Some(rest) = source.strip_prefix("github:") {
         let (repo_part, git_ref) = match rest.split_once('@') {
             Some((r, branch)) => (r, Some(branch.to_string())),
@@ -1148,13 +1153,13 @@ fn parse_pack_source(
         }
         let name = parts[1].trim_end_matches(".git").to_string();
         let url = format!("https://github.com/{}/{}.git", parts[0], name);
-        return Ok((
-            RegistrySourceKind::Github,
+        return Ok(ParsedPackSource {
+            kind: RegistrySourceKind::Github,
             name,
-            source.to_string(),
-            Some(url),
+            location: source.to_string(),
+            git_url: Some(url),
             git_ref,
-        ));
+        });
     }
 
     if source.starts_with("https://") || source.starts_with("git@") {
@@ -1164,13 +1169,13 @@ fn parse_pack_source(
             .unwrap_or("custom-pack")
             .trim_end_matches(".git")
             .to_string();
-        return Ok((
-            RegistrySourceKind::GitUrl,
+        return Ok(ParsedPackSource {
+            kind: RegistrySourceKind::GitUrl,
             name,
-            source.to_string(),
-            Some(source.to_string()),
-            None,
-        ));
+            location: source.to_string(),
+            git_url: Some(source.to_string()),
+            git_ref: None,
+        });
     }
 
     let path = PathBuf::from(source);
@@ -1178,13 +1183,13 @@ fn parse_pack_source(
         .file_name()
         .map(|s| s.to_string_lossy().to_string())
         .unwrap_or_else(|| "local-pack".to_string());
-    Ok((
-        RegistrySourceKind::Local,
+    Ok(ParsedPackSource {
+        kind: RegistrySourceKind::Local,
         name,
-        source.to_string(),
-        None,
-        None,
-    ))
+        location: source.to_string(),
+        git_url: None,
+        git_ref: None,
+    })
 }
 
 fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<()> {
