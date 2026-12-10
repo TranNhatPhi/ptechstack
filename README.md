@@ -110,14 +110,17 @@ ptechstack sync --compact
 ptechstack budget
 ```
 
-### 3. Install Community or Private GitHub Packs
+### 3. Install Official Stack & Community Packs
 
 ```bash
-# Install the official Ptechstack + Claude Code companion pack (or any community pack)
-ptechstack install github:TranNhatPhi/ptechstack-claude-pack
+# Mix & match official packs for your stack (all validated before registration)
+ptechstack install github:TranNhatPhi/ptechstack-claude-pack      # Subagent review & security audit
+ptechstack install github:TranNhatPhi/ptechstack-nextjs-pack      # Next.js App Router, TS & perf/a11y
+ptechstack install github:TranNhatPhi/ptechstack-python-ai-pack   # Python AI/LLM evals & token safety
+ptechstack install github:TranNhatPhi/ptechstack-rust-pack        # Idiomatic Rust, async & unsafe review
 
-# Re-sync all AI adapters
-ptechstack sync
+# Re-sync all 4 AI adapters in compact mode
+ptechstack sync --compact
 ```
 
 ### 4. Run Multi-Agent Tasks with Approval, Worktree Isolation & Evidence Gates (v0.2)
@@ -192,7 +195,10 @@ ptechstack/
 ├── registry/                         # Built-in One Source of Truth (5 skills, 5 workflows, 3 agents, safety policy)
 ├── examples/
 │   ├── community-pack-template/      # Forkable GitHub template for custom community packs
-│   └── ptechstack-claude-pack/           # Example Ptechstack + Claude Code companion pack
+│   ├── ptechstack-claude-pack/       # Official Ptechstack + Claude Code companion pack
+│   ├── ptechstack-nextjs-pack/       # Official Next.js App Router & TypeScript pack
+│   ├── ptechstack-python-ai-pack/    # Official Python AI & LLM engineering pack
+│   └── ptechstack-rust-pack/         # Official Rust backend & systems pack
 ├── tests/
 │   └── conformance/                  # Zero-dependency schema & registry conformance verifier
 └── docs/

@@ -1,0 +1,19 @@
+id: ptechstack-rust-pack
+name: Ptechstack Rust Backend & Systems Pack
+version: 0.1.0
+description: Idiomatic Rust backend and CLI workflows enforcing typed error handling, async safety, zero Clippy warnings, and unsafe audits for Ptechstack.
+author: TranNhatPhi
+license: MIT
+category: language-stack
+compatible_adapters:
+  - claude-code
+  - gemini-cli
+  - codex
+  - chatgpt-web
+skills:
+  - rust-idiomatic-impl
+  - rust-safety-and-perf-review
+workflows:
+  - rust-backend-delivery
+policies:
+  - rust-systems-safety

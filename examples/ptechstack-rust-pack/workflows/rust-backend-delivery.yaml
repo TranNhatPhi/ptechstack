@@ -1,0 +1,21 @@
+id: rust-backend-delivery
+version: 0.1.0
+title: Rust Backend & CLI Delivery
+description: Implement idiomatic Rust code, audit safety/async/perf independently, and verify with cargo test + clippy evidence.
+
+steps:
+  - id: implement-rust
+    skill: rust-idiomatic-impl
+    role: developer
+
+  - id: review-rust-safety
+    skill: rust-safety-and-perf-review
+    role: reviewer
+    read_only: true
+
+completion:
+  require:
+    - tests_passed
+    - lint_passed
+    - review_completed
+    - evidence_recorded

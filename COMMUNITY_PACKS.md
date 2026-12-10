@@ -13,6 +13,9 @@ ptechstack sync
 | --- | --- | --- | --- |
 | **Core Registry** | Core | 5 foundational skills (`codebase-investigation`, `architect`, `tdd`, `code-review`, `verification`), 5 workflows, and baseline safety policy | `ptechstack install github:TranNhatPhi/ptechstack --subdir registry` |
 | **Ptechstack + Claude Code Pack** | Provider Extension | Independent subagent review, security auditing, and strict read-only guardrails (portable to all 4 adapters) | `ptechstack install github:TranNhatPhi/ptechstack-claude-pack` |
+| **Next.js & TypeScript Pack** | Frontend Stack | Next.js App Router, Server/Client Component boundaries, TypeScript strictness, and perf/a11y review | `ptechstack install github:TranNhatPhi/ptechstack-nextjs-pack` |
+| **Python AI & LLM Pack** | AI / ML Stack | Eval-driven Python LLM pipelines, Pydantic schemas, bounded token/retry loops, and cost/safety review | `ptechstack install github:TranNhatPhi/ptechstack-python-ai-pack` |
+| **Rust Backend & Systems Pack** | Backend Stack | Idiomatic zero-unwrap Rust, async safety, `unsafe` invariant audits, and `cargo test` + `clippy` gates | `ptechstack install github:TranNhatPhi/ptechstack-rust-pack` |
 | **Community Pack Template** | Template | Forkable starter GitHub repository template (`ptechstack-pack-template`) to publish your own library | `ptechstack install github:TranNhatPhi/ptechstack-pack-template` |
 
 ## Submit Your Pack

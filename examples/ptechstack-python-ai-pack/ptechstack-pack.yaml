@@ -1,0 +1,19 @@
+id: ptechstack-python-ai-pack
+name: Ptechstack Python AI & LLM Engineering Pack
+version: 0.1.0
+description: Eval-driven Python AI/LLM engineering workflows with Pydantic validation, token-budget guardrails, and pytest verification for Ptechstack.
+author: TranNhatPhi
+license: MIT
+category: language-stack
+compatible_adapters:
+  - claude-code
+  - gemini-cli
+  - codex
+  - chatgpt-web
+skills:
+  - python-llm-pipeline
+  - ai-eval-and-cost-review
+workflows:
+  - python-ai-delivery
+policies:
+  - python-ai-safety

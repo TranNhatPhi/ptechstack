@@ -1,0 +1,19 @@
+id: ptechstack-nextjs-pack
+name: Ptechstack Next.js & TypeScript Pack
+version: 0.1.0
+description: Production Next.js App Router, Server Components, TypeScript strictness, and frontend security workflows for Ptechstack.
+author: TranNhatPhi
+license: MIT
+category: language-stack
+compatible_adapters:
+  - claude-code
+  - gemini-cli
+  - codex
+  - chatgpt-web
+skills:
+  - nextjs-app-router
+  - frontend-perf-a11y-review
+workflows:
+  - nextjs-feature
+policies:
+  - nextjs-frontend-safety

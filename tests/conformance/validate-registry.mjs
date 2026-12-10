@@ -179,13 +179,21 @@ for (const file of [
   validateJsonFile(file);
 }
 
-// 2. Validate built-in registry and example community packs
+// 2. Validate built-in registry and all example community packs
 validateRegistryDir("registry", false);
-validateRegistryDir("examples/community-pack-template", true);
-validateRegistryDir("examples/ptechstack-claude-pack", true);
+const communityPacks = [
+  "examples/community-pack-template",
+  "examples/ptechstack-claude-pack",
+  "examples/ptechstack-nextjs-pack",
+  "examples/ptechstack-python-ai-pack",
+  "examples/ptechstack-rust-pack",
+];
+for (const packDir of communityPacks) {
+  validateRegistryDir(packDir, true);
+}
 
 // 2b. Verify standalone GitHub pack readiness (LICENSE + CI validator)
-for (const packDir of ["examples/community-pack-template", "examples/ptechstack-claude-pack"]) {
+for (const packDir of communityPacks) {
   assert(
     fs.existsSync(path.join(root, packDir, "LICENSE")),
     `${packDir}/LICENSE`,

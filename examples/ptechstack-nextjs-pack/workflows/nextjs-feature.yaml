@@ -1,0 +1,20 @@
+id: nextjs-feature
+version: 0.1.0
+title: Next.js Feature Delivery
+description: Build a Next.js App Router feature with strict Server/Client boundaries, independent perf/a11y review, and verification gates.
+
+steps:
+  - id: implement-nextjs
+    skill: nextjs-app-router
+    role: developer
+
+  - id: review-perf-a11y
+    skill: frontend-perf-a11y-review
+    role: reviewer
+    read_only: true
+
+completion:
+  require:
+    - tests_passed
+    - review_completed
+    - evidence_recorded

@@ -1,0 +1,19 @@
+id: python-ai-safety
+version: 0.1.0
+description: Guards Python AI credentials, datasets, and destructive commands.
+rules:
+  forbid_secrets_in_project_files: true
+  require_read_only_for_reviewers: true
+  allow_auto_deploy_production: false
+  allow_auto_merge_pr: false
+protected_paths:
+  - ".env"
+  - ".env.*"
+  - "secrets/**"
+  - "**/*.pem"
+  - "**/credentials*.json"
+denied_command_patterns:
+  - "rm -rf /"
+  - "DROP DATABASE"
+  - "git push --force"
+  - "pip install --trusted-host"

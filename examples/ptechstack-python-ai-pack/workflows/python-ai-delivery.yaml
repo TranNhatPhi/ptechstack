@@ -1,0 +1,20 @@
+id: python-ai-delivery
+version: 0.1.0
+title: Python AI Feature & Eval Delivery
+description: Build and independently audit a Python AI/LLM pipeline with strict token/cost ceilings and pytest evidence.
+
+steps:
+  - id: implement-pipeline
+    skill: python-llm-pipeline
+    role: developer
+
+  - id: audit-eval-and-cost
+    skill: ai-eval-and-cost-review
+    role: reviewer
+    read_only: true
+
+completion:
+  require:
+    - tests_passed
+    - review_completed
+    - evidence_recorded

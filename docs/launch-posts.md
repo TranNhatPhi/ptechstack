@@ -175,10 +175,34 @@ Rất mong nhận góp ý từ anh em — nếu thấy hữu ích cho mình xin 
 
 ---
 
-## 6. Awesome-List PR Snippets (Copy-Paste Entry)
+## 6. Awesome-List PR Snippets & Target Repositories
 
-Use this clean, neutral bullet when opening PRs to `awesome-claude-code`, `awesome-ai-coding`, `awesome-agent-skills`, or `awesome-rust`:
+Open clean, concise PRs adding Ptechstack to curated GitHub lists (long-term passive star growth):
 
+### Target Lists (search exact active repos on GitHub)
+- `hesreallyhim/awesome-claude-code` (Skills / Workflows / Tooling section)
+- `punkpeye/awesome-mcp-servers` or `appcypher/awesome-mcp-servers` (Developer Tools / Workflows)
+- `e2b-dev/awesome-ai-agents` / `kyrolabs/awesome-agents` (Coding & Multi-Agent Engineering)
+- `rust-unofficial/awesome-rust` (Applications → Development tools)
+
+### Official Companion Packs to Mention in Posts & PRs
+- `TranNhatPhi/ptechstack` — Core CLI & 5 foundational skills/workflows
+- `TranNhatPhi/ptechstack-claude-pack` — Claude Code subagent review & security audit
+- `TranNhatPhi/ptechstack-nextjs-pack` — Next.js App Router, TS & perf/a11y
+- `TranNhatPhi/ptechstack-python-ai-pack` — Python AI/LLM pipelines, Pydantic & cost/eval review
+- `TranNhatPhi/ptechstack-rust-pack` — Idiomatic Rust, async safety & Clippy gates
+- `TranNhatPhi/ptechstack-pack-template` — GitHub Template Repository ("Use this template")
+
+### Markdown Entry (Copy-Paste)
 ```markdown
-- [Ptechstack](https://github.com/TranNhatPhi/ptechstack) — Provider-agnostic Rust CLI & Progressive Disclosure compiler that syncs Agent Skills, workflows, and hard safety policies across Claude Code, Gemini CLI, Codex, and ChatGPT Web while reducing always-on token overhead.
+- [Ptechstack](https://github.com/TranNhatPhi/ptechstack) — Provider-agnostic Rust CLI & Progressive Disclosure compiler that syncs Agent Skills, workflows, and hard safety policies across Claude Code, Gemini CLI, Codex, and ChatGPT Web while cutting always-on token bloat (~88% measured savings).
+```
+
+### PR Description Template
+```markdown
+## Add Ptechstack
+
+- **Repo**: https://github.com/TranNhatPhi/ptechstack (MIT License, Rust)
+- **What it does**: Compiles one source of truth (`SKILL.md`, workflows, safety policies) natively to Claude Code, Gemini CLI, Codex, and ChatGPT Web with Progressive Disclosure (`ptechstack sync --compact`), built-in token bloat auditing (`ptechstack budget`), isolated Git worktrees, and shareable community skill packs.
+- **Why it fits**: Solves always-on `CLAUDE.md` token bloat and cross-tool workflow fragmentation with prebuilt Windows/macOS/Linux binaries and verified CI.
 ```

@@ -35,5 +35,11 @@ jobs:
         run: |
           cargo run -p ptechstack-cli -- validate --registry ./examples/community-pack-template
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-claude-pack
+          cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-nextjs-pack
+          cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-python-ai-pack
+          cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-rust-pack
+          cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-nextjs-pack
+          cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-python-ai-pack
+          cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-rust-pack
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
