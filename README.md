@@ -8,18 +8,24 @@
 [![Release](https://img.shields.io/github/v/release/TranNhatPhi/universal-pstack)](https://github.com/TranNhatPhi/universal-pstack/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **Multi-AI Engineering Workflow Platform** — One source of truth for **Claude Code**, **Gemini CLI**, **Codex**, and **ChatGPT Web**.
-
-Universal Pstack is an open-source standard, Rust Core/CLI engine, and community library ecosystem that normalizes how AI agents investigate codebases, design architectures, write code with TDD, review changes independently, and verify results with objective evidence — without locking your team into a single AI provider.
+> **Stop burning 70%+ of your AI tokens on bloated rules & vendor lock-in.**
+> Universal Pstack is an open-source Rust CLI, **Progressive Disclosure** compiler, and community library ecosystem that keeps **Claude Code**, **Gemini CLI**, **Codex**, and **ChatGPT Web** in sync — with hard safety policies, isolated Git worktrees, and verifiable execution gates.
 
 ---
 
-## Why Universal Pstack?
+## Why Universal Pstack? (Fixing Traditional Pstack & Prompt-Pack Weaknesses)
 
-1. **One Source of Truth**: Author skills (`SKILL.md`), workflows (`*.yaml`), and safety policies (`*.yaml`) once; compile them natively to `CLAUDE.md`/`.claude/`, `GEMINI.md`/`.gemini/`, `AGENTS.md`/`.agents/`, and ChatGPT Web Packs/MCP.
-2. **Provider-Agnostic Core**: Zero vendor lock-in in `pstack-core`, `pstack-workflow`, `pstack-policy`, and `pstack-registry`.
-3. **Verifiable Execution**: The workflow state machine forbids jumping `TESTING -> COMPLETED` without recorded test results, review approval, and evidence artifacts.
-4. **Community Library Ecosystem**: Anyone can create, publish, and install standalone GitHub packs (e.g., `pstack-claude-pack`, `pstack-rust`, `pstack-security`) with a single `pstack install github:<owner>/<repo>` command.
+| Weakness in Monolithic Rules / Traditional Pstack | Universal Pstack Solution |
+| --- | --- |
+| **Always-on Token Bloat** — Dumping all skills & checklists into `CLAUDE.md` burns thousands of input tokens on *every* turn | **Progressive Disclosure (`pstack sync --compact`)** compiles lean `<800`-token indexes; full skills load lazily on demand + `pstack budget` measures savings |
+| **Over-Ceremony on Small Tasks** — Forcing 6 heavy steps for a 5-line bugfix | **Adaptive Ceremony Tiers (`--tier quick \| standard \| strict`)** match workflow weight to task risk |
+| **Vendor Lock-In & Re-Explaining Context** — Copy-pasting repo context between Claude, Gemini, Codex, and ChatGPT | **One Source of Truth + Bounded `pstack context-pack --max-tokens`** shared across all 4 AIs |
+| **Prompt-Only Safety & Self-Grading** — Agents skip tests, mutate files during review, or self-approve | **Rust Policy Engine + Evidence Gate + Independent Cross-Provider Reviewer** enforced in code |
+| **Fragmented Team Libraries** — Hard to share custom workflows cleanly | **Community GitHub Packs (`pstack install github:owner/repo` & `pstack new-pack`)** validated before install |
+
+<p align="center">
+  <img src="docs/images/token-optimization.svg" alt="Universal Pstack Token Optimization vs Monolithic Prompt Packs" width="100%" />
+</p>
 
 ---
 
@@ -76,8 +82,11 @@ pstack init
 # Install the built-in 5 core skills, 5 workflows, and baseline safety policy directly from GitHub
 pstack install github:TranNhatPhi/universal-pstack --subdir registry
 
-# Compile to Claude Code, Gemini CLI, Codex, and ChatGPT Web at once
-pstack sync
+# Compile ultra-lean Progressive Disclosure indexes to Claude Code, Gemini CLI, Codex, and ChatGPT Web
+pstack sync --compact
+
+# Audit your always-on token footprint & per-turn token savings immediately
+pstack budget
 ```
 
 ### 3. Install Community or Private GitHub Packs
@@ -97,8 +106,11 @@ pstack sync
 </p>
 
 ```bash
-# 1. Create a Task Contract + provider-ready Task Packet (.pstack/runs/TASK-001-packet.md)
-pstack task create --id TASK-001 --title "Add video upload" --objective "Allow MP4 uploads" --workflow feature-development
+# 1. Create a Task Contract with adaptive ceremony (--tier quick | standard | strict)
+pstack task create --id TASK-001 --title "Add video upload" --objective "Allow MP4 uploads" --tier standard
+
+# 1b. Build a strictly token-bounded context pack (prevents context bloat when switching AIs)
+pstack context-pack --task TASK-001 --max-tokens 3500
 
 # 2. Assign Developer (Claude Code) in an isolated Git worktree & independent Reviewer (Gemini CLI)
 pstack task assign --id TASK-001 --role developer --provider claude-code --isolate
@@ -172,7 +184,7 @@ universal-pstack/
 ## Roadmap
 
 - **v0.1 (Done)**: Universal Skill Format, Rust Core/CLI, 4 AI Adapters, 5 Core Skills & Workflows, Policy Engine, Verification Evidence Reports, GitHub Community Pack Installer (`pstack install` / `pstack new-pack`), Cross-platform GitHub Releases & 1-line installers.
-- **v0.2 (Current)**: Task Contract persistence (`pstack task`), Coordinator role routing with enforced independent reviewer across providers, Git worktree isolation (`pstack worktree`), and standalone GitHub pack publisher (`scripts/publish-pack.ps1`).
+- **v0.2 (Current)**: Task Contract persistence (`pstack task`), Coordinator role routing with enforced independent reviewer across providers, Git worktree isolation (`pstack worktree`), **Token Optimization Engine** (`pstack sync --compact`, `pstack budget`, `pstack context-pack`, `--tier quick/standard/strict`), and standalone GitHub pack publisher (`scripts/publish-pack.ps1`).
 - **v0.3 (Next)**: ChatGPT MCP Server (`adapters/chatgpt/mcp-server`), Next.js Web Dashboard (`apps/dashboard`), Team RBAC, and Evaluation Benchmarks.
 
 ## Contributing & License

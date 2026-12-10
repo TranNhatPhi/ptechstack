@@ -1,6 +1,6 @@
 use crate::traits::{
-    copy_skill_directory, render_project_rules_markdown, write_text, AdapterCategory, AdapterError,
-    PstackAdapter, SyncReport,
+    copy_skill_directory, render_rules_for_mode, write_text, AdapterCategory, AdapterError,
+    PstackAdapter, SyncOptions, SyncReport,
 };
 use pstack_core::{AdapterTarget, ProjectConfig};
 use pstack_registry::Registry;
@@ -17,11 +17,12 @@ impl PstackAdapter for CodexAdapter {
         AdapterCategory::LocalAgent
     }
 
-    fn sync(
+    fn sync_with_options(
         &self,
         project_root: &Path,
         config: &ProjectConfig,
         registry: &Registry,
+        options: &SyncOptions,
     ) -> Result<SyncReport, AdapterError> {
         let mut report = SyncReport {
             target: self.target().as_str().to_string(),
@@ -31,7 +32,13 @@ impl PstackAdapter for CodexAdapter {
 
         // 1. AGENTS.md
         let rules_path = project_root.join("AGENTS.md");
-        let rules_md = render_project_rules_markdown("AGENTS.md — Universal Pstack", config, registry);
+        let rules_md = render_rules_for_mode(
+            "AGENTS.md — Universal Pstack",
+            ".agents/skills",
+            config,
+            registry,
+            options,
+        );
         write_text(&rules_path, &rules_md)?;
         report.files_written.push(rules_path);
 

@@ -11,6 +11,19 @@ pub enum AdapterCategory {
     RemoteAssistant,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SyncOptions {
+    /// When true (default), root rule files (CLAUDE.md, GEMINI.md, AGENTS.md) are compiled
+    /// as ultra-lean Progressive Disclosure indexes to minimize always-on per-turn token burn.
+    pub compact: bool,
+}
+
+impl Default for SyncOptions {
+    fn default() -> Self {
+        Self { compact: true }
+    }
+}
+
 #[derive(Debug, Error)]
 pub enum AdapterError {
     #[error("I/O error writing {path}: {source}")]
@@ -34,11 +47,22 @@ pub struct SyncReport {
 pub trait PstackAdapter {
     fn target(&self) -> AdapterTarget;
     fn category(&self) -> AdapterCategory;
+
     fn sync(
         &self,
         project_root: &Path,
         config: &ProjectConfig,
         registry: &Registry,
+    ) -> Result<SyncReport, AdapterError> {
+        self.sync_with_options(project_root, config, registry, &SyncOptions::default())
+    }
+
+    fn sync_with_options(
+        &self,
+        project_root: &Path,
+        config: &ProjectConfig,
+        registry: &Registry,
+        options: &SyncOptions,
     ) -> Result<SyncReport, AdapterError>;
 }
 
@@ -85,6 +109,64 @@ pub(crate) fn copy_skill_directory(
         written.push(target_path);
     }
     Ok(written)
+}
+
+pub(crate) fn render_rules_for_mode(
+    header_title: &str,
+    skills_rel_dir: &str,
+    config: &ProjectConfig,
+    registry: &Registry,
+    options: &SyncOptions,
+) -> String {
+    if options.compact {
+        render_compact_rules_markdown(header_title, skills_rel_dir, config, registry)
+    } else {
+        render_project_rules_markdown(header_title, config, registry)
+    }
+}
+
+/// Progressive Disclosure compact index: keeps always-on root rules ultra-lean (~150-350 tokens)
+/// while pointing agents to lazy-load exact SKILL.md files only when needed.
+pub(crate) fn render_compact_rules_markdown(
+    header_title: &str,
+    skills_rel_dir: &str,
+    config: &ProjectConfig,
+    registry: &Registry,
+) -> String {
+    let mut out = String::new();
+    out.push_str(&format!("# {header_title}\n\n"));
+    out.push_str(
+        "> Managed by **Universal Pstack** (Progressive Disclosure mode). Do NOT preload all skills — read only the `SKILL.md` for your current step.\n\n",
+    );
+    out.push_str(&format!("**Project**: `{}`\n\n", config.project_name));
+
+    out.push_str("## Rules\n");
+    for rule in &config.project_rules {
+        out.push_str(&format!("- {rule}\n"));
+    }
+
+    out.push_str("\n## Skills Index (Lazy Load)\n");
+    out.push_str("| Skill | Mode | Path |\n| --- | --- | --- |\n");
+    for skill in registry.skills.values() {
+        let mode = if skill.is_read_only() { "RO" } else { "RW" };
+        out.push_str(&format!(
+            "| `{}` | {mode} | `{skills_rel_dir}/{}/SKILL.md` |\n",
+            skill.name(),
+            skill.name()
+        ));
+    }
+
+    out.push_str("\n## Workflows\n");
+    for wf in registry.workflows.values() {
+        let steps: Vec<&str> = wf.steps.iter().map(|s| s.skill.as_str()).collect();
+        out.push_str(&format!("- `{}`: {}\n", wf.id, steps.join(" -> ")));
+    }
+
+    out.push_str("\n## Guardrails\n");
+    out.push_str("- Never mark a task COMPLETED without verification evidence (`.pstack/evidence/`).\n");
+    out.push_str("- Keep `RO` (reviewer/architect) roles strictly read-only.\n");
+
+    out
 }
 
 pub(crate) fn render_project_rules_markdown(

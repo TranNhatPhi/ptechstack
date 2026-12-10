@@ -8,7 +8,7 @@ pub use chatgpt::ChatGptAdapter;
 pub use claude_code::ClaudeCodeAdapter;
 pub use codex::CodexAdapter;
 pub use gemini_cli::GeminiCliAdapter;
-pub use traits::{AdapterCategory, AdapterError, PstackAdapter, SyncReport};
+pub use traits::{AdapterCategory, AdapterError, PstackAdapter, SyncOptions, SyncReport};
 
 use pstack_core::AdapterTarget;
 

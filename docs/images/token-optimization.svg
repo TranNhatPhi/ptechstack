@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 430" width="1120" height="430" role="img" aria-label="Universal Pstack Token Optimization vs Monolithic Prompt Packs">
+  <defs>
+    <linearGradient id="bgTok" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="topTok" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .title { fill: #f8fafc; font-size: 20px; font-weight: 700; }
+      .subtitle { fill: #94a3b8; font-size: 13px; }
+      .card-title { fill: #f8fafc; font-size: 15px; font-weight: 700; }
+      .text { fill: #cbd5e1; font-size: 12px; }
+      .muted { fill: #94a3b8; font-size: 11px; }
+      .label-red { fill: #fca5a5; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
+      .label-green { fill: #6ee7b7; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="430" rx="16" fill="url(#bgTok)"/>
+  <rect x="0" y="0" width="1120" height="4" rx="2" fill="url(#topTok)"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">Token Optimization Engine — Progressive Disclosure &amp; Bounded Context</text>
+  <text x="36" y="64" class="subtitle">Why monolithic rules / prompt packs burn input tokens every turn, and how Universal Pstack eliminates always-on bloat</text>
+
+  <!-- Left Panel: BEFORE (Monolithic / Traditional Pstack) -->
+  <rect x="36" y="92" width="504" height="270" rx="14" fill="#1e1b2e" stroke="#ef4444" stroke-width="1.8"/>
+  <text x="56" y="118" class="label-red">BEFORE · MONOLITHIC RULES / RAW PROMPT PACKS</text>
+  <text x="56" y="140" class="card-title">Always-On Context Bloat Every Single Turn</text>
+
+  <!-- Stacked red bar -->
+  <rect x="56" y="158" width="464" height="32" rx="6" fill="#7f1d1d" stroke="#ef4444"/>
+  <text x="288" y="179" text-anchor="middle" fill="#fecaca" font-size="12" font-weight="700">100% Loaded Every Turn: All Skills + Checklists + Rules + Full Diff</text>
+
+  <text x="56" y="216" class="text">✗ Every chat turn pays for unused skills, security guides &amp; templates</text>
+  <text x="56" y="238" class="text">✗ Over-ceremony: 5-line bugfix triggers 6 heavy planning steps</text>
+  <text x="56" y="260" class="text">✗ Expensive model used for repo search, review, and log scanning</text>
+  <text x="56" y="282" class="text">✗ Re-explaining context from scratch when switching AI tools</text>
+  <text x="56" y="304" class="text">✗ Prompt-only safety: agent can skip tests &amp; self-approve</text>
+
+  <rect x="56" y="322" width="464" height="26" rx="6" fill="#450a0a"/>
+  <text x="288" y="339" text-anchor="middle" fill="#fca5a5" font-size="11.5" font-weight="600">Result: High API bill, diluted attention, slow iterations</text>
+
+  <!-- Right Panel: AFTER (Universal Pstack) -->
+  <rect x="580" y="92" width="504" height="270" rx="14" fill="#0f2421" stroke="#10b981" stroke-width="2"/>
+  <text x="600" y="118" class="label-green">AFTER · UNIVERSAL PSTACK (PROGRESSIVE DISCLOSURE)</text>
+  <text x="600" y="140" class="card-title">Ultra-Lean Always-On Index + Lazy Skill Loading</text>
+
+  <!-- Compact bar comparison -->
+  <rect x="600" y="158" width="84" height="32" rx="6" fill="#10b981"/>
+  <text x="642" y="179" text-anchor="middle" fill="#022c22" font-size="11.5" font-weight="700">~15% Index</text>
+  <rect x="690" y="158" width="374" height="32" rx="6" fill="#064e3b" stroke="#34d399" stroke-dasharray="5 3"/>
+  <text x="877" y="179" text-anchor="middle" fill="#a7f3d0" font-size="11.5" font-weight="600">~85% Lazy-Loaded ONLY When Needed (0 idle tokens)</text>
+
+  <text x="600" y="216" class="text">✓ <tspan class="mono" fill="#6ee7b7">pstack sync --compact</tspan>: Lean trigger table (&lt;800 tokens)</text>
+  <text x="600" y="238" class="text">✓ <tspan class="mono" fill="#6ee7b7">pstack budget</tspan>: Measures always-on bloat &amp; % tokens saved</text>
+  <text x="600" y="260" class="text">✓ <tspan class="mono" fill="#6ee7b7">pstack context-pack --max-tokens</tspan>: Strictly bounded context</text>
+  <text x="600" y="282" class="text">✓ <tspan class="mono" fill="#6ee7b7">--tier quick | standard | strict</tspan>: Zero over-ceremony on small fixes</text>
+  <text x="600" y="304" class="text">✓ Role-based routing: cheap/long-context AI explores, best AI codes</text>
+
+  <rect x="600" y="322" width="464" height="26" rx="6" fill="#064e3b"/>
+  <text x="832" y="339" text-anchor="middle" fill="#a7f3d0" font-size="11.5" font-weight="600">Result: Minimal always-on token cost + verifiable cross-AI quality</text>
+
+  <!-- Footer -->
+  <rect x="36" y="378" width="1048" height="34" rx="8" fill="#0f172a" stroke="#1e293b"/>
+  <text x="560" y="399" text-anchor="middle" class="muted">
+    Run `pstack budget` in any repository to audit your real CLAUDE.md / GEMINI.md / AGENTS.md token footprint in milliseconds.
+  </text>
+</svg>

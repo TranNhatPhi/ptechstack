@@ -1,5 +1,5 @@
 use crate::traits::{
-    render_project_rules_markdown, write_text, AdapterCategory, AdapterError, PstackAdapter,
+    render_rules_for_mode, write_text, AdapterCategory, AdapterError, PstackAdapter, SyncOptions,
     SyncReport,
 };
 use pstack_core::{AdapterTarget, ProjectConfig};
@@ -18,11 +18,12 @@ impl PstackAdapter for ChatGptAdapter {
         AdapterCategory::RemoteAssistant
     }
 
-    fn sync(
+    fn sync_with_options(
         &self,
         project_root: &Path,
         config: &ProjectConfig,
         registry: &Registry,
+        options: &SyncOptions,
     ) -> Result<SyncReport, AdapterError> {
         let mut report = SyncReport {
             target: self.target().as_str().to_string(),
@@ -34,10 +35,12 @@ impl PstackAdapter for ChatGptAdapter {
 
         // Mode A: Prompt & Skill Pack for ChatGPT Projects
         let instructions_path = out_dir.join("PROJECT_INSTRUCTIONS.md");
-        let instructions = render_project_rules_markdown(
+        let instructions = render_rules_for_mode(
             "ChatGPT Project Instructions — Universal Pstack",
+            ".pstack/chatgpt/skills",
             config,
             registry,
+            options,
         );
         write_text(&instructions_path, &instructions)?;
         report.files_written.push(instructions_path);

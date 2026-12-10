@@ -1,12 +1,15 @@
 use anyhow::{anyhow, bail, Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
-use pstack_adapters::adapter_for;
+use pstack_adapters::{adapter_for, SyncOptions};
 use pstack_core::{
     AdapterTarget, ProjectConfig, RegistrySource, RegistrySourceKind, ReviewVerdict, TaskContract,
-    TaskRun, TaskState,
+    TaskRun, TaskState, WorkflowTier,
 };
 use pstack_registry::{Registry, ValidationSeverity, Validator};
-use pstack_workflow::{Coordinator, EvidenceVerifier, TaskStore, WorkflowEngine, WorktreeManager};
+use pstack_workflow::{
+    BudgetAnalyzer, ContextPacker, Coordinator, EvidenceVerifier, TaskStore, WorkflowEngine,
+    WorktreeManager,
+};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -77,6 +80,23 @@ impl From<StateArg> for TaskState {
     }
 }
 
+#[derive(Clone, Copy, ValueEnum)]
+enum TierArg {
+    Quick,
+    Standard,
+    Strict,
+}
+
+impl From<TierArg> for WorkflowTier {
+    fn from(value: TierArg) -> Self {
+        match value {
+            TierArg::Quick => WorkflowTier::Quick,
+            TierArg::Standard => WorkflowTier::Standard,
+            TierArg::Strict => WorkflowTier::Strict,
+        }
+    }
+}
+
 #[derive(Subcommand)]
 enum Commands {
     /// Initialize Universal Pstack in the current project (creates pstack.yaml and .pstack/registry)
@@ -108,6 +128,34 @@ enum Commands {
         /// Optional subset of adapters to sync (defaults to adapters listed in pstack.yaml)
         #[arg(long, value_enum)]
         target: Vec<TargetArg>,
+        /// Emit compact Progressive Disclosure root files (default, minimizes always-on token burn)
+        #[arg(long)]
+        compact: bool,
+        /// Emit verbose root rule files instead of compact Progressive Disclosure index
+        #[arg(long)]
+        full: bool,
+    },
+
+    /// Analyze always-on token overhead vs lazy-loaded skills and report Progressive Disclosure savings
+    Budget {
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        /// Warn when any always-on rule file (CLAUDE.md, GEMINI.md, AGENTS.md) exceeds this token count
+        #[arg(long, default_value_t = 800)]
+        max_always_on: usize,
+        /// Print machine-readable JSON output
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Build a strictly token-bounded Markdown context pack for a task (prevents context bloat)
+    ContextPack {
+        #[arg(long)]
+        task: String,
+        #[arg(long, default_value_t = 3500)]
+        max_tokens: usize,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
     },
 
     /// Validate skills, workflows, policies, and pack manifests
@@ -158,6 +206,23 @@ enum Commands {
     },
 }
 
+#[derive(Clone, Copy, ValueEnum)]
+enum TierArg {
+    Quick,
+    Standard,
+    Strict,
+}
+
+impl From<TierArg> for WorkflowTier {
+    fn from(value: TierArg) -> Self {
+        match value {
+            TierArg::Quick => WorkflowTier::Quick,
+            TierArg::Standard => WorkflowTier::Standard,
+            TierArg::Strict => WorkflowTier::Strict,
+        }
+    }
+}
+
 #[derive(Subcommand)]
 enum TaskAction {
     /// Create a new Task Contract in .pstack/runs/<id>.json
@@ -168,8 +233,12 @@ enum TaskAction {
         title: String,
         #[arg(long)]
         objective: String,
-        #[arg(long, default_value = "feature-development")]
-        workflow: String,
+        /// Adaptive ceremony tier: quick (tdd->verify), standard (full feature loop), strict (+security audit)
+        #[arg(long, value_enum, default_value_t = TierArg::Standard)]
+        tier: TierArg,
+        /// Optional explicit workflow id override (defaults to tier's workflow)
+        #[arg(long)]
+        workflow: Option<String>,
         #[arg(long = "constraint")]
         constraints: Vec<String>,
         #[arg(long = "criteria")]
@@ -234,6 +303,23 @@ enum TaskAction {
     },
 }
 
+#[derive(Clone, Copy, ValueEnum)]
+enum TierArg {
+    Quick,
+    Standard,
+    Strict,
+}
+
+impl From<TierArg> for WorkflowTier {
+    fn from(value: TierArg) -> Self {
+        match value {
+            TierArg::Quick => WorkflowTier::Quick,
+            TierArg::Standard => WorkflowTier::Standard,
+            TierArg::Strict => WorkflowTier::Strict,
+        }
+    }
+}
+
 #[derive(Subcommand)]
 enum WorktreeAction {
     /// Create an isolated Git worktree for a task and role
@@ -281,7 +367,25 @@ fn main() -> Result<()> {
             path,
             subdir,
         } => cmd_install(&path, &source, subdir),
-        Commands::Sync { path, target } => cmd_sync(&path, target),
+        Commands::Sync {
+            path,
+            target,
+            compact: _,
+            full,
+        } => {
+            let options = SyncOptions { compact: !full };
+            cmd_sync(&path, target, &options)
+        }
+        Commands::Budget {
+            path,
+            max_always_on,
+            json,
+        } => cmd_budget(&path, max_always_on, json),
+        Commands::ContextPack {
+            task,
+            max_tokens,
+            path,
+        } => cmd_context_pack(&path, &task, max_tokens),
         Commands::Validate { registry, path } => cmd_validate(&path, registry),
         Commands::Verify {
             task,
@@ -302,6 +406,7 @@ fn cmd_task(action: TaskAction) -> Result<()> {
             id,
             title,
             objective,
+            tier,
             workflow,
             constraints,
             acceptance_criteria,
@@ -310,13 +415,33 @@ fn cmd_task(action: TaskAction) -> Result<()> {
         } => {
             let config = load_or_default_config(&path)?;
             let store = TaskStore::new(&path);
+            let wf_tier: WorkflowTier = tier.into();
+            let chosen_workflow =
+                workflow.unwrap_or_else(|| wf_tier.default_workflow_id().to_string());
+            let mut final_constraints = constraints;
+            if wf_tier == WorkflowTier::Strict {
+                final_constraints.push(
+                    "Strict tier: mandatory independent security review and full evidence gate"
+                        .to_string(),
+                );
+            }
             let criteria = if acceptance_criteria.is_empty() {
                 vec!["All acceptance criteria verified with automated tests".to_string()]
             } else {
                 acceptance_criteria
             };
             let verif = if verification.is_empty() {
-                vec!["unit_tests".to_string(), "code_review".to_string()]
+                match wf_tier {
+                    WorkflowTier::Quick => vec!["unit_tests".to_string()],
+                    WorkflowTier::Standard => {
+                        vec!["unit_tests".to_string(), "code_review".to_string()]
+                    }
+                    WorkflowTier::Strict => vec![
+                        "unit_tests".to_string(),
+                        "integration_tests".to_string(),
+                        "security_review".to_string(),
+                    ],
+                }
             } else {
                 verification
             };
@@ -324,10 +449,10 @@ fn cmd_task(action: TaskAction) -> Result<()> {
             let contract = TaskContract {
                 task_id: id.clone(),
                 project_id: config.project_name,
-                workflow_id: Some(workflow),
+                workflow_id: Some(chosen_workflow),
                 title,
                 objective,
-                constraints,
+                constraints: final_constraints,
                 acceptance_criteria: criteria,
                 verification: verif,
             };
@@ -658,7 +783,7 @@ fn cmd_install(root: &Path, source: &str, subdir: Option<String>) -> Result<()> 
     Ok(())
 }
 
-fn cmd_sync(root: &Path, target_override: Vec<TargetArg>) -> Result<()> {
+fn cmd_sync(root: &Path, target_override: Vec<TargetArg>, options: &SyncOptions) -> Result<()> {
     let config = load_or_default_config(root)?;
     let registry = load_merged_registry(root, &config)?;
 
@@ -679,17 +804,89 @@ fn cmd_sync(root: &Path, target_override: Vec<TargetArg>) -> Result<()> {
         target_override.into_iter().map(Into::into).collect()
     };
 
+    let mode_label = if options.compact {
+        "compact/progressive"
+    } else {
+        "full"
+    };
     for target in targets {
         let adapter = adapter_for(target);
-        let report = adapter.sync(root, &config, &registry)?;
+        let report = adapter.sync_with_options(root, &config, &registry, options)?;
         println!(
-            "Synced {} ({}) -> {} file(s)",
+            "Synced {} ({}, mode={}) -> {} file(s)",
             report.target,
             report.category,
+            mode_label,
             report.files_written.len()
         );
     }
 
+    Ok(())
+}
+
+fn cmd_budget(root: &Path, max_always_on: usize, as_json: bool) -> Result<()> {
+    let report = BudgetAnalyzer::analyze(root, max_always_on);
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+        return Ok(());
+    }
+
+    println!("Universal Pstack — Token Budget Report");
+    println!("======================================");
+    println!("Always-on threshold: {} tokens/turn", report.max_always_on_tokens);
+
+    if report.always_on_files.is_empty() {
+        println!("Always-on rule files: none found (run `pstack sync` first)");
+    } else {
+        println!("\nAlways-on rule files (loaded every turn):");
+        for f in &report.always_on_files {
+            println!(
+                "  - {:<14} ~{:>5} tokens ({} bytes)",
+                f.path.display(),
+                f.estimated_tokens,
+                f.bytes
+            );
+        }
+    }
+
+    println!(
+        "\nLazy-loaded skill assets: {} file(s), ~{} total tokens (loaded ONLY on demand)",
+        report.lazy_skill_files.len(),
+        report.total_lazy_skill_tokens
+    );
+    println!(
+        "Monolithic baseline (if all skills were always-on): ~{} tokens/turn",
+        report.monolithic_baseline_tokens
+    );
+    println!(
+        "Universal Pstack always-on average:                 ~{} tokens/turn",
+        report.average_always_on_tokens
+    );
+    println!(
+        "Estimated per-turn input token savings:             {:.1}%",
+        report.estimated_savings_percent
+    );
+
+    if !report.warnings.is_empty() {
+        println!("\nWarnings:");
+        for w in &report.warnings {
+            println!("  [WARN] {w}");
+        }
+    }
+    Ok(())
+}
+
+fn cmd_context_pack(root: &Path, task_id: &str, max_tokens: usize) -> Result<()> {
+    let store = TaskStore::new(root);
+    let run = store.load(task_id)?;
+    let pack = ContextPacker::build(root, &run, max_tokens)?;
+    println!(
+        "Built compact context pack: {}\n  Estimated tokens: ~{} / {} (truncated={})",
+        pack.path.display(),
+        pack.estimated_tokens,
+        max_tokens,
+        pack.truncated
+    );
     Ok(())
 }
 
