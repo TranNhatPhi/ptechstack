@@ -204,11 +204,30 @@ ptechstack/
 
 ## Roadmap
 
-- **v0.1 (Done)**: Universal Skill Format, Rust Core/CLI, 4 AI Adapters, 5 Core Skills & Workflows, Policy Engine, Verification Evidence Reports, GitHub Community Pack Installer (`ptechstack install` / `ptechstack new-pack`), Cross-platform GitHub Releases & 1-line installers.
-- **v0.2 (Current)**: Task Contract persistence (`ptechstack task`), Coordinator role routing with enforced independent reviewer across providers, Git worktree isolation (`ptechstack worktree`), **Token Optimization Engine** (`ptechstack sync --compact`, `ptechstack budget`, `ptechstack context-pack`, `--tier quick/standard/strict`), and standalone GitHub pack publisher (`scripts/publish-pack.ps1`).
-- **v0.3 (Next)**: ChatGPT MCP Server (`adapters/chatgpt/mcp-server`), Next.js Web Dashboard (`apps/dashboard`), Team RBAC, and Evaluation Benchmarks.
+- **v0.1 – v0.2 (Done)**: Universal Skill Format, Rust Core/CLI, 4 AI Adapters, 5 Core Skills & Workflows, Policy Engine, Verification Evidence Reports, GitHub Community Pack Installer (`ptechstack install` / `ptechstack new-pack`), Cross-platform Releases.
+- **v0.3 (Current)**: Full **Ptechstack** brand & CLI, Task Contract persistence (`ptechstack task`), Coordinator role routing with enforced independent reviewer across providers, Git worktree isolation (`ptechstack worktree`), **Token Optimization Engine** (`ptechstack sync --compact`, `ptechstack budget`, `ptechstack context-pack`, `--tier quick/standard/strict`), and standalone GitHub pack publisher (`scripts/publish-pack.ps1`).
+- **v0.4 (Next)**: ChatGPT MCP Server (`adapters/chatgpt/mcp-server`), Next.js Web Dashboard (`apps/dashboard`), Team RBAC, and Evaluation Benchmarks.
 
 ## Contributing & License
 
 Contributions and community packs are welcome! Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`SECURITY.md`](SECURITY.md).
 Licensed under the **MIT License** — see [`LICENSE`](LICENSE).
+
+---
+
+## References & Upstream Attribution
+
+Ptechstack is an independent, provider-agnostic open-source project built on top of open standards and documented extension architectures from the AI engineering ecosystem:
+
+### Upstream Inspiration & Open-Source Repositories
+
+- **[subhan-io/pstack](https://github.com/subhan-io/pstack)** *(MIT License)* — Upstream inspiration for structured AI engineering workflows and skill-based development. Ptechstack is an independent Rust re-architecture with its own branding, Progressive Disclosure token optimization, hard policy engine, and multi-AI adapter layer.
+- **[openai/skills](https://github.com/openai/skills)** — Reference open directory structure for portable Agent Skills (`SKILL.md`, `references/`, `scripts/`, `schemas/`) and `AGENTS.md` conventions.
+- **[Model Context Protocol (MCP)](https://modelcontextprotocol.io)** — Open standard for connecting remote AI assistants and external tools cleanly.
+
+### Official Platform Articles & Technical Documentation
+
+- **Anthropic — Claude Code Extension Architecture**: [Steering Claude Code: Skills, Hooks, Rules, Subagents & More](https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more)
+- **Google — Gemini CLI Extensions & Agent Skills**: [Gemini CLI Extensions Documentation](https://geminicli.com/docs/extensions/)
+- **OpenAI — Skills & Plugins Architecture**: [OpenAI Skills Specification](https://developers.openai.com/plugins/concepts/skills)
+- **OpenAI — ChatGPT Custom MCP Servers**: [Connecting Custom MCP Servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
