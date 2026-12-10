@@ -13,7 +13,7 @@ members = [
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/universal-pstack/universal-pstack"
+repository = "https://github.com/TranNhatPhi/universal-pstack"
 authors = ["Universal Pstack Contributors"]
 
 [workspace.dependencies]

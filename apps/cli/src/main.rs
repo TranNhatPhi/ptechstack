@@ -468,7 +468,7 @@ denied_command_patterns:
     let readme = format!(
         r#"# {name}
 
-A community library pack for **[Universal Pstack](https://github.com/universal-pstack/universal-pstack)** — compatible with Claude Code, Gemini CLI, Codex, and ChatGPT Web.
+A community library pack for **[Universal Pstack](https://github.com/TranNhatPhi/universal-pstack)** — compatible with Claude Code, Gemini CLI, Codex, and ChatGPT Web.
 
 ## Install
 
