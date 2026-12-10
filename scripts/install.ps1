@@ -8,7 +8,7 @@ $Version = $env:PTECHSTACK_VERSION
 if (-not $Version) {
     try {
         # Prefer redirect lookup on github.com to avoid api.github.com 60 req/hr unauthenticated rate limits.
-        $resp = Invoke-WebRequest -Uri "https://github.com/$Repo/releases/latest" -MaximumRedirection 0 -ErrorAction SilentlyContinue
+        $resp = Invoke-WebRequest -Uri "https://github.com/$Repo/releases/latest" -UseBasicParsing -MaximumRedirection 0 -ErrorAction SilentlyContinue
         $loc = $resp.Headers.Location
         if ($loc -and $loc -match '/tag/([^/\s]+)$') {
             $Version = $Matches[1]
@@ -42,11 +42,11 @@ New-Item -ItemType Directory -Force -Path $TempDir | Out-Null
 try {
     $ZipPath = Join-Path $TempDir $Artifact
     Write-Host "Downloading Ptechstack $Version ($Artifact)..."
-    Invoke-WebRequest -Uri "$BaseUrl/$Artifact" -OutFile $ZipPath
+    Invoke-WebRequest -Uri "$BaseUrl/$Artifact" -UseBasicParsing -OutFile $ZipPath
 
     try {
         $ChecksumsPath = Join-Path $TempDir "checksums.txt"
-        Invoke-WebRequest -Uri "$BaseUrl/checksums.txt" -OutFile $ChecksumsPath
+        Invoke-WebRequest -Uri "$BaseUrl/checksums.txt" -UseBasicParsing -OutFile $ChecksumsPath
         $expectedLine = Get-Content $ChecksumsPath | Where-Object { $_ -match "\s$([regex]::Escape($Artifact))$" } | Select-Object -First 1
         if ($expectedLine) {
             $expectedHash = ($expectedLine -split '\s+')[0].ToLowerInvariant()
