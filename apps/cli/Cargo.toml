@@ -13,7 +13,9 @@ anyhow = { workspace = true }
 clap = { workspace = true }
 ptechstack-adapters = { workspace = true }
 ptechstack-core = { workspace = true }
+ptechstack-eval = { workspace = true }
 ptechstack-mcp = { workspace = true }
+ptechstack-policy = { workspace = true }
 ptechstack-registry = { workspace = true }
 ptechstack-workflow = { workspace = true }
 serde_json = { workspace = true }

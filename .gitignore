@@ -13,6 +13,8 @@ dist/
 .ptechstack/evidence/
 .ptechstack/chatgpt/
 .ptechstack/worktrees/
+.ptechstack/telemetry/
+.ptechstack/evaluations/
 
 # OS / Editor
 .DS_Store

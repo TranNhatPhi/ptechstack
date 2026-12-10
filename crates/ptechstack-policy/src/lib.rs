@@ -1,3 +1,7 @@
+pub mod rbac;
+
+pub use rbac::{RbacAction, RbacEnforcer, RbacError, WorkspaceRole};
+
 use ptechstack_core::{PolicyDefinition, UniversalSkill};
 use thiserror::Error;
 

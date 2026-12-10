@@ -4,6 +4,7 @@ const TITLES = {
   skills: ["Skill Registry", "One source of truth — click any skill to inspect its lazy-loaded SKILL.md body"],
   workflows: ["Workflow Explorer", "Multi-step engineering pipelines with mandatory completion gates"],
   budget: ["Token Budget & Analytics", "Live measurement of Progressive Disclosure savings vs. monolithic prompt files"],
+  evaluations: ["Evaluations & Traces", "4-dimension benchmark scorecard, RBAC governance audit log, and OTel spans"],
 };
 
 let cachedSkills = [];
@@ -169,8 +170,46 @@ async function loadBudget() {
     .join("");
 }
 
+async function loadEvaluations() {
+  const { live } = await fetchJson("/api/evaluations");
+  document.getElementById("eval-grade").textContent = `Grade ${live.grade}`;
+  document.getElementById("eval-score").textContent = `${live.total_score} / ${live.max_score}`;
+  document.getElementById("eval-dims-tbody").innerHTML = live.dimensions
+    .map(
+      (d) => `<tr>
+        <td><code>${esc(d.name)}</code></td>
+        <td><strong>${d.score}/${d.max_score}</strong></td>
+        <td style="color:var(--muted);">${esc(d.summary)}</td>
+      </tr>`
+    )
+    .join("");
+
+  const tel = await fetchJson("/api/telemetry");
+  const tbody = document.getElementById("telemetry-audits-tbody");
+  if (!tel.audits.length) {
+    tbody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">No audit events recorded yet. Run <code>ptechstack eval</code> or <code>ptechstack rbac</code>.</td></tr>`;
+  } else {
+    tbody.innerHTML = tel.audits
+      .map(
+        (a) => `<tr>
+          <td><code>${esc(a.action)}</code> (${esc(a.target)})</td>
+          <td>${esc(a.actor)} / ${esc(a.role)}</td>
+          <td><span class="badge ${a.outcome === "denied" ? "b-amber" : "b-green"}">${esc(a.outcome)}</span></td>
+        </tr>`
+      )
+      .join("");
+  }
+}
+
 async function refreshAll() {
-  await Promise.all([loadOverview(), loadTasks(), loadSkills(), loadWorkflows(), loadBudget()]);
+  await Promise.all([
+    loadOverview(),
+    loadTasks(),
+    loadSkills(),
+    loadWorkflows(),
+    loadBudget(),
+    loadEvaluations(),
+  ]);
 }
 
 // Navigation

@@ -5,15 +5,19 @@ use ptechstack_core::{
     AdapterTarget, ProjectConfig, RegistrySource, RegistrySourceKind, ReviewVerdict, TaskContract,
     TaskRun, TaskState, WorkflowTier,
 };
+use ptechstack_eval::EvaluationEngine;
 use ptechstack_mcp::McpServer;
+use ptechstack_policy::{RbacAction, RbacEnforcer, WorkspaceRole};
 use ptechstack_registry::{Registry, ValidationSeverity, Validator};
 use ptechstack_workflow::{
-    BudgetAnalyzer, ContextPacker, Coordinator, EvidenceVerifier, TaskStore, WorkflowEngine,
-    WorktreeManager,
+    BudgetAnalyzer, ContextPacker, Coordinator, EvidenceVerifier, TaskStore, TelemetryLogger,
+    WorkflowEngine, WorktreeManager,
 };
+use serde_json::json;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::Instant;
 use walkdir::WalkDir;
 
 #[derive(Parser)]
@@ -94,6 +98,52 @@ impl From<TierArg> for WorkflowTier {
             TierArg::Quick => WorkflowTier::Quick,
             TierArg::Standard => WorkflowTier::Standard,
             TierArg::Strict => WorkflowTier::Strict,
+        }
+    }
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum RoleArg {
+    Owner,
+    Admin,
+    Developer,
+    Reviewer,
+    Viewer,
+}
+
+impl From<RoleArg> for WorkspaceRole {
+    fn from(value: RoleArg) -> Self {
+        match value {
+            RoleArg::Owner => WorkspaceRole::Owner,
+            RoleArg::Admin => WorkspaceRole::Admin,
+            RoleArg::Developer => WorkspaceRole::Developer,
+            RoleArg::Reviewer => WorkspaceRole::Reviewer,
+            RoleArg::Viewer => WorkspaceRole::Viewer,
+        }
+    }
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum RbacActionArg {
+    View,
+    CreateTask,
+    SyncAdapters,
+    SubmitReview,
+    ApproveTask,
+    ManagePacks,
+    ManageWorkspace,
+}
+
+impl From<RbacActionArg> for RbacAction {
+    fn from(value: RbacActionArg) -> Self {
+        match value {
+            RbacActionArg::View => RbacAction::ViewResults,
+            RbacActionArg::CreateTask => RbacAction::CreateTask,
+            RbacActionArg::SyncAdapters => RbacAction::SyncAdapters,
+            RbacActionArg::SubmitReview => RbacAction::SubmitReview,
+            RbacActionArg::ApproveTask => RbacAction::ApproveTask,
+            RbacActionArg::ManagePacks => RbacAction::ManagePacks,
+            RbacActionArg::ManageWorkspace => RbacAction::ManageWorkspace,
         }
     }
 }
@@ -208,6 +258,39 @@ enum Commands {
 
     /// Start the built-in Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio
     Mcp {
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+    },
+
+    /// Run 4-dimension Evaluation Benchmark (Token, Evidence, Policy, Cross-AI Parity) — usable as CI gate
+    Eval {
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        #[arg(long)]
+        task: Option<String>,
+        /// Optional minimum score (0-100); exits non-zero if score is below threshold
+        #[arg(long)]
+        min_score: Option<u32>,
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Inspect structured OTel execution traces and governance audit logs (.ptechstack/telemetry/)
+    Audit {
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Check workspace RBAC permissions (Owner, Admin, Developer, Reviewer, Viewer)
+    Rbac {
+        #[arg(long, value_enum)]
+        role: RoleArg,
+        #[arg(long, value_enum)]
+        action: RbacActionArg,
         #[arg(long, default_value = ".")]
         path: PathBuf,
     },
@@ -375,6 +458,14 @@ fn main() -> Result<()> {
             server.serve_stdio()?;
             Ok(())
         }
+        Commands::Eval {
+            path,
+            task,
+            min_score,
+            json,
+        } => cmd_eval(&path, task.as_deref(), min_score, json),
+        Commands::Audit { path, limit, json } => cmd_audit(&path, limit, json),
+        Commands::Rbac { role, action, path } => cmd_rbac(&path, role.into(), action.into()),
     }
 }
 
@@ -502,6 +593,14 @@ fn cmd_task(action: TaskAction) -> Result<()> {
             WorkflowEngine::approve_plan(&mut run);
             store.save(&run)?;
             store.write_task_packet(&run)?;
+            let _ = TelemetryLogger::new(&path).record_audit(
+                "human",
+                "reviewer",
+                "approve_plan",
+                &id,
+                "allowed",
+                "Human approved implementation plan via CLI",
+            );
             println!("Approved implementation plan for task '{}'.", id);
             Ok(())
         }
@@ -871,6 +970,146 @@ fn cmd_context_pack(root: &Path, task_id: &str, max_tokens: usize) -> Result<()>
         pack.truncated
     );
     Ok(())
+}
+
+fn cmd_eval(
+    root: &Path,
+    task_id: Option<&str>,
+    min_score: Option<u32>,
+    as_json: bool,
+) -> Result<()> {
+    let start = Instant::now();
+    let config = load_or_default_config(root)?;
+    let mut registry = load_merged_registry(root, &config)?;
+    let root_reg = root.join("registry");
+    if registry.skills.is_empty() && root_reg.is_dir() {
+        registry.merge(Registry::load_from_dir(&root_reg)?);
+    }
+
+    let report = EvaluationEngine::evaluate_workspace(root, &registry, task_id);
+    let saved = EvaluationEngine::save_report(root, &report)?;
+    let telemetry = TelemetryLogger::new(root);
+    let _ = telemetry.record_span(
+        "ptechstack.eval",
+        "cli",
+        "ok",
+        start.elapsed().as_millis() as u64,
+        json!({ "score": report.total_score, "grade": report.grade }),
+    );
+    let _ = telemetry.record_audit(
+        "cli",
+        "developer",
+        "evaluate_workspace",
+        task_id.unwrap_or("workspace"),
+        "recorded",
+        format!("Score {}/{} (Grade {})", report.total_score, report.max_score, report.grade),
+    );
+
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        println!(
+            "Ptechstack Evaluation Benchmark — Grade {} ({}/{})",
+            report.grade, report.total_score, report.max_score
+        );
+        println!("====================================================");
+        for dim in &report.dimensions {
+            println!(
+                "  - {:<24} {:>2}/{:<2}  {}",
+                dim.name, dim.score, dim.max_score, dim.summary
+            );
+        }
+        if !report.recommendations.is_empty() {
+            println!("\nRecommendations:");
+            for rec in &report.recommendations {
+                println!("  * {rec}");
+            }
+        }
+        println!("\nSaved evaluation artifact: {}", saved.display());
+    }
+
+    if let Some(threshold) = min_score {
+        if report.total_score < threshold {
+            bail!(
+                "Evaluation score {} is below required --min-score {}",
+                report.total_score,
+                threshold
+            );
+        }
+    }
+    Ok(())
+}
+
+fn cmd_audit(root: &Path, limit: usize, as_json: bool) -> Result<()> {
+    let telemetry = TelemetryLogger::new(root);
+    let audits = telemetry.read_recent_audits(limit);
+    let traces = telemetry.read_recent_traces(limit);
+
+    if as_json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({ "audits": audits, "traces": traces }))?
+        );
+        return Ok(());
+    }
+
+    println!("Ptechstack Governance Audit & OTel Traces");
+    println!("=========================================");
+    println!("Audit events ({}):", audits.len());
+    for a in &audits {
+        println!(
+            "  [{}] {} ({}) -> {} on '{}' [{}] {}",
+            a.timestamp.format("%Y-%m-%d %H:%M:%S"),
+            a.actor,
+            a.role,
+            a.action,
+            a.target,
+            a.outcome,
+            a.details
+        );
+    }
+    println!("\nOTel trace spans ({}):", traces.len());
+    for t in &traces {
+        let short_trace: String = t.trace_id.chars().take(8).collect();
+        println!(
+            "  [{}] {} ({}ms, status={}, trace={})",
+            t.timestamp.format("%Y-%m-%d %H:%M:%S"),
+            t.name,
+            t.duration_ms,
+            t.status,
+            short_trace
+        );
+    }
+    Ok(())
+}
+
+fn cmd_rbac(root: &Path, role: WorkspaceRole, action: RbacAction) -> Result<()> {
+    let telemetry = TelemetryLogger::new(root);
+    match RbacEnforcer::check(role, action) {
+        Ok(()) => {
+            let _ = telemetry.record_audit(
+                "cli",
+                format!("{role:?}").to_lowercase(),
+                format!("{action:?}"),
+                "workspace",
+                "allowed",
+                "RBAC check passed",
+            );
+            println!("ALLOWED: role '{role:?}' may perform '{action:?}'.");
+            Ok(())
+        }
+        Err(err) => {
+            let _ = telemetry.record_audit(
+                "cli",
+                format!("{role:?}").to_lowercase(),
+                format!("{action:?}"),
+                "workspace",
+                "denied",
+                err.to_string(),
+            );
+            bail!("{err}");
+        }
+    }
 }
 
 fn cmd_validate(root: &Path, registry_override: Option<PathBuf>) -> Result<()> {

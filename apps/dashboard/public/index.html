@@ -17,6 +17,7 @@
     <button class="nav-btn" data-view="skills" type="button">Skill Registry</button>
     <button class="nav-btn" data-view="workflows" type="button">Workflows</button>
     <button class="nav-btn" data-view="budget" type="button">Token Budget</button>
+    <button class="nav-btn" data-view="evaluations" type="button">Evaluations &amp; Traces</button>
 
     <div class="sidebar-foot">
       <div>Local-First Control Plane</div>
@@ -158,6 +159,31 @@
           <thead><tr><th>Asset Path</th><th>Bytes</th><th>Est. Tokens (Lazy)</th></tr></thead>
           <tbody id="budget-assets-tbody"></tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- 6. Evaluations & Telemetry Traces -->
+    <section class="view" id="view-evaluations">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Workspace Quality Scorecard</h2>
+          <div style="display:flex; align-items:baseline; gap:14px; margin-bottom:14px;">
+            <div class="kpi-val green" id="eval-grade">--</div>
+            <div style="font-size:1.1rem; font-family:var(--mono);" id="eval-score">0 / 100</div>
+          </div>
+          <table>
+            <thead><tr><th>Dimension</th><th>Score</th><th>Summary</th></tr></thead>
+            <tbody id="eval-dims-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>RBAC &amp; OTel Governance Audit Log</h2>
+          <table>
+            <thead><tr><th>Action</th><th>Actor / Role</th><th>Outcome</th></tr></thead>
+            <tbody id="telemetry-audits-tbody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
   </main>

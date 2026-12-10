@@ -213,13 +213,20 @@ See full MCP tool reference & client configs in [`adapters/chatgpt/mcp-server/RE
 
 ---
 
-## Local-First Web Dashboard (v0.5 — Zero-Dependency Control Plane)
+## Local-First Web Dashboard & Governance (v0.5 – v0.6)
 
-Launch the 5-screen engineering dashboard (`Workspace Overview`, `Task Monitor + 1-Click Approval`, `Skill Registry`, `Workflow Explorer`, `Token Budget Analytics`) directly against your local repository with zero `npm install`:
+Launch the 6-screen engineering dashboard (`Workspace Overview`, `Task Monitor + 1-Click Approval`, `Skill Registry`, `Workflow Explorer`, `Token Budget Analytics`, `Evaluations & Traces`) directly against your local repository with zero `npm install`:
 
 ```bash
 npm run dashboard
 # Open http://127.0.0.1:4173
+
+# Run 4-dimension Evaluation Benchmark (CI quality gate)
+ptechstack eval --min-score 80
+
+# Check Workspace RBAC permissions & inspect OTel audit traces
+ptechstack rbac --role reviewer --action approve-task
+ptechstack audit
 ```
 
 See [`apps/dashboard/README.md`](apps/dashboard/README.md) for REST API endpoints (`/api/overview`, `/api/tasks`, `/api/tasks/:id/approve`, `/api/skills`, `/api/workflows`, `/api/budget`).
@@ -253,11 +260,13 @@ ptechstack/
 │   ├── cli/                          # ptechstack Rust CLI (init, install, sync, validate, verify, task, worktree, budget, mcp, new-pack, list)
 │   └── dashboard/                    # Zero-dependency Local-First Web Dashboard & REST API (5 screens)
 ├── crates/
-│   ├── ptechstack-core/                  # Provider-agnostic domain models (Skill, Workflow, Policy, Pack, Task, Evidence)
-│   ├── ptechstack-policy/                # Hard policy engine (read-only enforcement, protected paths, denied commands)
+│   ├── ptechstack-core/                  # Provider-agnostic domain models (Skill, Workflow, Policy, Pack, Task, Evidence, Token)
+│   ├── ptechstack-policy/                # Hard policy engine + 5-role RBAC enforcer (Owner, Admin, Developer, Reviewer, Viewer)
 │   ├── ptechstack-registry/              # Multi-registry loader, SKILL.md parser, strict validator
-│   ├── ptechstack-workflow/              # Task lifecycle state machine & shell verification runner
-│   └── ptechstack-adapters/              # Claude Code, Gemini CLI, Codex & ChatGPT Web compilers
+│   ├── ptechstack-workflow/              # Task lifecycle state machine, Coordinator, Worktrees, Budget & OTel telemetry
+│   ├── ptechstack-adapters/              # Claude Code, Gemini CLI, Codex & ChatGPT Web Progressive Disclosure compilers
+│   ├── ptechstack-mcp/                   # Built-in Rust JSON-RPC 2.0 MCP Server (7 tools over stdio)
+│   └── ptechstack-eval/                  # 4-dimension Evaluation Benchmark Engine & CI quality gate (0-100 / A-F)
 ├── adapters/                         # Declarative adapter capability manifests
 ├── packages/
 │   ├── skill-schema/                 # JSON Schema + TypeScript types for Universal Skill Format
@@ -283,8 +292,9 @@ ptechstack/
 - **v0.1 – v0.2 (Done)**: Universal Skill Format, Rust Core/CLI, 4 AI Adapters, 5 Core Skills & Workflows, Policy Engine, Verification Evidence Reports, GitHub Community Pack Installer (`ptechstack install` / `ptechstack new-pack`), Cross-platform Releases.
 - **v0.3 (Done)**: Full **Ptechstack** brand & CLI, Task Contract persistence (`ptechstack task`), Coordinator role routing with enforced independent reviewer across providers, Git worktree isolation (`ptechstack worktree`), **Token Optimization Engine** (`ptechstack sync --compact`, `ptechstack budget`, `ptechstack context-pack`, `--tier quick/standard/strict`), and 5 official community packs.
 - **v0.4 (Done)**: Built-in **Rust MCP Server (`ptechstack mcp`)** + zero-dependency **Dual-Transport HTTP/stdio MCP Server** (`adapters/chatgpt/mcp-server/`) exposing 7 tools, plus **GitHub Pages Landing Page** (`https://trannhatphi.github.io/ptechstack`) with interactive Token Savings Calculator.
-- **v0.5 (Current)**: Zero-dependency **Local-First Web Dashboard & REST API** (`apps/dashboard`) with 5 interactive views (Overview, Task Monitor & Approval Gates, Skill Registry, Workflow Explorer, Token Budget Analytics).
-- **v0.6 (Next)**: Cloud Team Registry sync, Organization RBAC, OpenTelemetry execution traces, and Automated Evaluation Benchmarks.
+- **v0.5 (Done)**: Zero-dependency **Local-First Web Dashboard & REST API** (`apps/dashboard`) with interactive Overview, Task Monitor & 1-Click Approval, Skill Registry, Workflow Explorer, and Token Budget Analytics.
+- **v0.6 (Current)**: **Evaluation Benchmark Engine** (`crates/ptechstack-eval`, `ptechstack eval --min-score`), **5-Role RBAC** (`ptechstack rbac`), **OpenTelemetry Execution Traces & Audit Logs** (`ptechstack audit`, `.ptechstack/telemetry/*.jsonl`), and the 6th Dashboard view (**Evaluations & Traces**).
+- **v0.7 (Next)**: Cloud Team Registry API (Axum + PostgreSQL), SSO/Org RBAC sync, and live OTLP Collector exporter.
 
 ## Contributing & License
 

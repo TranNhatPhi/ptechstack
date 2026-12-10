@@ -7,11 +7,12 @@ members = [
     "crates/ptechstack-workflow",
     "crates/ptechstack-adapters",
     "crates/ptechstack-mcp",
+    "crates/ptechstack-eval",
     "apps/cli",
 ]
 
 [workspace.package]
-version = "0.4.0"
+version = "0.6.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/TranNhatPhi/ptechstack"
@@ -36,3 +37,4 @@ ptechstack-registry = { path = "crates/ptechstack-registry" }
 ptechstack-workflow = { path = "crates/ptechstack-workflow" }
 ptechstack-adapters = { path = "crates/ptechstack-adapters" }
 ptechstack-mcp = { path = "crates/ptechstack-mcp" }
+ptechstack-eval = { path = "crates/ptechstack-eval" }

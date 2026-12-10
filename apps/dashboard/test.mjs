@@ -64,7 +64,16 @@ try {
     assert.equal(approved.task.plan_approved, true);
     assert.equal(approved.task.state, "IMPLEMENTING");
 
-    console.log("Ptechstack Web Dashboard tests PASSED (UI + all REST APIs + approval flow verified).");
+    // 4. Evaluations & Telemetry APIs (v0.6)
+    const evals = await (await fetch(`${base}/api/evaluations`)).json();
+    assert.equal(evals.live.max_score, 100);
+    assert.equal(evals.live.dimensions.length, 4);
+
+    const tel = await (await fetch(`${base}/api/telemetry`)).json();
+    assert.ok(Array.isArray(tel.audits));
+    assert.ok(Array.isArray(tel.traces));
+
+    console.log("Ptechstack Web Dashboard tests PASSED (UI + all REST APIs + approval + evaluations verified).");
   } finally {
     server.close();
   }

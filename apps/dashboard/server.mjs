@@ -247,6 +247,79 @@ function readJsonBody(req) {
   });
 }
 
+function readJsonlRecent(filePath, limit = 30) {
+  if (!fs.existsSync(filePath)) return [];
+  const items = fs
+    .readFileSync(filePath, "utf8")
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => {
+      try {
+        return JSON.parse(line);
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+  return items.slice(-limit).reverse();
+}
+
+function computeLiveEvaluation(projectRoot) {
+  const budget = computeBudget(projectRoot);
+  const workflows = loadWorkflows(projectRoot);
+  const adapters = detectAdapters(projectRoot);
+  const syncedCount = adapters.filter((a) => a.synced).length;
+
+  const tokenScore =
+    budget.always_on_files.length === 0
+      ? 10
+      : budget.estimated_savings_percent >= 70
+        ? 30
+        : 22;
+  const evidenceScore = workflows.length > 0 && workflows.every((w) => w.gates.length > 0) ? 30 : 15;
+  const policyScore = findRegistryRoots(projectRoot).some((r) =>
+    fs.existsSync(path.join(r.dir, "policies"))
+  )
+    ? 20
+    : 0;
+  const parityScore = syncedCount * 5;
+  const total = tokenScore + evidenceScore + policyScore + parityScore;
+  const grade =
+    total >= 90 ? "A" : total >= 80 ? "B" : total >= 70 ? "C" : total >= 60 ? "D" : "F";
+
+  return {
+    total_score: total,
+    max_score: 100,
+    grade,
+    dimensions: [
+      {
+        name: "token_efficiency",
+        score: tokenScore,
+        max_score: 30,
+        summary: `~${budget.average_always_on_tokens} always-on tokens/turn (${budget.estimated_savings_percent.toFixed(1)}% saved)`,
+      },
+      {
+        name: "verification_evidence",
+        score: evidenceScore,
+        max_score: 30,
+        summary: `${workflows.length} gated workflow(s) configured`,
+      },
+      {
+        name: "policy_security_hygiene",
+        score: policyScore,
+        max_score: 20,
+        summary: policyScore > 0 ? "Safety policies active" : "No safety policy detected",
+      },
+      {
+        name: "cross_ai_parity",
+        score: parityScore,
+        max_score: 20,
+        summary: `${syncedCount}/4 AI adapters synced`,
+      },
+    ],
+  };
+}
+
 function sendJson(res, status, data) {
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
   res.end(JSON.stringify(data));
@@ -297,6 +370,35 @@ export function startDashboardServer({ projectRoot, port = 4173, host = "127.0.0
 
       if (req.method === "GET" && pathname === "/api/budget") {
         return sendJson(res, 200, computeBudget(root));
+      }
+
+      if (req.method === "GET" && pathname === "/api/evaluations") {
+        const evalDir = path.join(root, ".ptechstack", "evaluations");
+        const history = fs.existsSync(evalDir)
+          ? fs
+              .readdirSync(evalDir)
+              .filter((f) => f.endsWith(".json"))
+              .map((f) => {
+                try {
+                  return JSON.parse(fs.readFileSync(path.join(evalDir, f), "utf8"));
+                } catch {
+                  return null;
+                }
+              })
+              .filter(Boolean)
+          : [];
+        return sendJson(res, 200, {
+          live: computeLiveEvaluation(root),
+          history,
+        });
+      }
+
+      if (req.method === "GET" && pathname === "/api/telemetry") {
+        const telDir = path.join(root, ".ptechstack", "telemetry");
+        return sendJson(res, 200, {
+          audits: readJsonlRecent(path.join(telDir, "audit.jsonl"), 30),
+          traces: readJsonlRecent(path.join(telDir, "traces.jsonl"), 30),
+        });
       }
 
       if (req.method === "GET" && pathname === "/api/tasks") {
