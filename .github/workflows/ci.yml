@@ -19,6 +19,8 @@ jobs:
         run: node tests/conformance/validate-registry.mjs
       - name: Run Dual-Transport MCP Server protocol tests (stdio + HTTP)
         run: node adapters/chatgpt/mcp-server/test.mjs
+      - name: Verify GitHub Pages landing site & calculator
+        run: node site/verify.mjs
 
   rust:
     name: Rust Build, Test & CLI Validate

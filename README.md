@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://trannhatphi.github.io/ptechstack"><img src="https://img.shields.io/badge/Website-Live%20Calculator-22d3ee?style=flat" alt="Website" /></a>
   <a href="https://github.com/TranNhatPhi/ptechstack/actions/workflows/ci.yml"><img src="https://github.com/TranNhatPhi/ptechstack/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/TranNhatPhi/ptechstack/releases"><img src="https://img.shields.io/github/v/release/TranNhatPhi/ptechstack" alt="Release" /></a>
   <img src="https://img.shields.io/badge/Always--On%20Tokens--88.6%25-10b981?style=flat" alt="Token Savings" />
