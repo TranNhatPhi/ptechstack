@@ -1,0 +1,16 @@
+id: claude-code
+name: Claude Code
+category: local_agent
+capabilities:
+  shared_skills: true
+  project_context: true
+  local_file_editing: true
+  shell_execution: true
+  sub_agents: true
+  mcp: true
+  automated_verification: true
+outputs:
+  rules_file: CLAUDE.md
+  skills_dir: .claude/skills
+  agents_dir: .claude/agents
+  settings_file: .claude/settings.json

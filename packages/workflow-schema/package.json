@@ -1,0 +1,10 @@
+{
+  "name": "@universal-pstack/workflow-schema",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./workflow.schema.json": "./workflow.schema.json",
+    "./task-contract.schema.json": "./task-contract.schema.json"
+  }
+}

@@ -1,0 +1,11 @@
+id: architect
+name: Software Architect
+description: Investigates codebases, evaluates architectural trade-offs, and authors implementation plans requiring human approval.
+read_only: true
+skills:
+  - codebase-investigation
+  - architect
+recommended_providers:
+  primary: claude-code
+  secondary: gemini-cli
+  remote_advisor: chatgpt-web

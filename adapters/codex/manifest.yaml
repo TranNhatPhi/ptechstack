@@ -1,0 +1,15 @@
+id: codex
+name: OpenAI Codex
+category: local_agent
+capabilities:
+  shared_skills: true
+  project_context: true
+  local_file_editing: true
+  shell_execution: true
+  sub_agents: true
+  mcp: true
+  automated_verification: true
+outputs:
+  rules_file: AGENTS.md
+  skills_dir: .agents/skills
+  config_file: .codex/config.toml

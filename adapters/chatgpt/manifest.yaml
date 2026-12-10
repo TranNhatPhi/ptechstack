@@ -1,0 +1,20 @@
+id: chatgpt-web
+name: ChatGPT Web
+category: remote_assistant
+capabilities:
+  shared_skills: true
+  project_context: true
+  local_file_editing: false
+  shell_execution: false
+  sub_agents: false
+  mcp: workspace_dependent
+  automated_verification: false
+modes:
+  - prompt_skill_pack
+  - mcp_app
+outputs:
+  pack_dir: .pstack/chatgpt
+  project_instructions: .pstack/chatgpt/PROJECT_INSTRUCTIONS.md
+  skill_pack: .pstack/chatgpt/SKILL_PACK.md
+  task_packet_template: .pstack/chatgpt/TASK_PACKET_TEMPLATE.md
+  mcp_manifest: .pstack/chatgpt/mcp-manifest.json

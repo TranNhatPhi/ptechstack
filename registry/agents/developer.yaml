@@ -1,0 +1,11 @@
+id: developer
+name: Implementation Engineer
+description: Implements approved plans using TDD and executes verification suites to collect objective evidence.
+read_only: false
+skills:
+  - codebase-investigation
+  - tdd
+  - verification
+recommended_providers:
+  primary: claude-code
+  secondary: codex

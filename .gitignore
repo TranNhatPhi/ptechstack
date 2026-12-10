@@ -1,0 +1,21 @@
+# Rust
+/target/
+Cargo.lock
+
+# Node / TypeScript
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+
+# Local Pstack runtime outputs
+.pstack/runs/
+.pstack/evidence/
+.pstack/chatgpt/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

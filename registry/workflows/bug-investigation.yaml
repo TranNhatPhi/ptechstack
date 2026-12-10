@@ -1,0 +1,30 @@
+id: bug-investigation
+version: 1.0.0
+title: Bug Investigation & Fix
+description: Reproduce a bug with a failing test, isolate root cause, apply a minimal fix, review, and verify.
+
+steps:
+  - id: investigate
+    skill: codebase-investigation
+    role: developer
+    read_only: true
+
+  - id: reproduce-and-fix
+    skill: tdd
+    role: developer
+
+  - id: review
+    skill: code-review
+    role: reviewer
+    read_only: true
+
+  - id: verify
+    skill: verification
+    role: developer
+
+completion:
+  require:
+    - reproduction_confirmed
+    - tests_passed
+    - review_completed
+    - evidence_recorded

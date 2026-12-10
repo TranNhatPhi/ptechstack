@@ -1,0 +1,27 @@
+id: architecture
+version: 1.0.0
+title: Architecture Design
+description: Read-only discovery and architecture design workflow producing an approved ADR and implementation plan.
+
+steps:
+  - id: understand
+    skill: codebase-investigation
+    role: architect
+    read_only: true
+
+  - id: design
+    skill: architect
+    role: architect
+    approval: required
+    read_only: true
+
+  - id: review-design
+    skill: code-review
+    role: reviewer
+    read_only: true
+
+completion:
+  require:
+    - plan_approved
+    - review_completed
+    - evidence_recorded

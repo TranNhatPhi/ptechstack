@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  conformance:
+    name: Registry & Schema Conformance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate registry, schemas, and example packs
+        run: node tests/conformance/validate-registry.mjs
+
+  rust:
+    name: Rust Build, Test & CLI Validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Run Rust unit & integration tests
+        run: cargo test --workspace
+      - name: Validate built-in registry via pstack CLI
+        run: cargo run -p pstack-cli -- validate --registry ./registry
+      - name: Validate example community packs via pstack CLI
+        run: |
+          cargo run -p pstack-cli -- validate --registry ./examples/community-pack-template
+          cargo run -p pstack-cli -- validate --registry ./examples/pstack-claude-pack

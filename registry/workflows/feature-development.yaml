@@ -1,0 +1,36 @@
+id: feature-development
+version: 1.0.0
+title: Feature Development
+description: End-to-end workflow to investigate, design, implement with TDD, independently review, and verify a new feature.
+
+steps:
+  - id: understand
+    skill: codebase-investigation
+    role: architect
+    read_only: true
+
+  - id: plan
+    skill: architect
+    role: architect
+    approval: required
+    read_only: true
+
+  - id: implement-and-test
+    skill: tdd
+    role: developer
+
+  - id: review
+    skill: code-review
+    role: reviewer
+    read_only: true
+
+  - id: verify
+    skill: verification
+    role: developer
+
+completion:
+  require:
+    - plan_approved
+    - tests_passed
+    - review_completed
+    - evidence_recorded

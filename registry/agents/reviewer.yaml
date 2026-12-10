@@ -1,0 +1,11 @@
+id: reviewer
+name: Independent Reviewer
+description: Read-only reviewer auditing diffs for correctness, security, regression risks, and test sufficiency.
+read_only: true
+skills:
+  - codebase-investigation
+  - code-review
+recommended_providers:
+  primary: gemini-cli
+  secondary: codex
+  remote_advisor: chatgpt-web

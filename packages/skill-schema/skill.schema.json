@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://universal-pstack.dev/schemas/skill.v1.json",
+  "title": "Universal Pstack Skill Frontmatter",
+  "description": "Metadata schema for SKILL.md YAML frontmatter in the Universal Skill Format.",
+  "type": "object",
+  "required": ["name", "description"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$|^[a-z0-9]$",
+      "description": "Kebab-case unique skill identifier."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "default": "0.1.0"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 1024
+    },
+    "category": {
+      "type": "string",
+      "enum": ["discovery", "architecture", "implementation", "testing", "review", "verification", "operations"]
+    },
+    "read_only": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, adapters and policy engine restrict file writes and mutating shell tools."
+    },
+    "allowed_tools": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Optional list of logical tool capabilities permitted for this skill."
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

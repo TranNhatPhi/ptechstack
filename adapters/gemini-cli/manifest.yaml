@@ -1,0 +1,16 @@
+id: gemini-cli
+name: Gemini CLI
+category: local_agent
+capabilities:
+  shared_skills: true
+  project_context: true
+  local_file_editing: true
+  shell_execution: true
+  sub_agents: true
+  mcp: true
+  automated_verification: true
+outputs:
+  rules_file: GEMINI.md
+  skills_dir: .gemini/skills
+  agents_dir: .gemini/agents
+  settings_file: .gemini/settings.json

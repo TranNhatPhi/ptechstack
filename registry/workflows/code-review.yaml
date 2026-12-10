@@ -1,0 +1,20 @@
+id: code-review
+version: 1.0.0
+title: Independent Code Review
+description: Strict read-only review checking correctness, security, tests, and maintainability.
+
+steps:
+  - id: inspect
+    skill: codebase-investigation
+    role: reviewer
+    read_only: true
+
+  - id: review
+    skill: code-review
+    role: reviewer
+    read_only: true
+
+completion:
+  require:
+    - review_completed
+    - evidence_recorded
