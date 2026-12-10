@@ -12,10 +12,11 @@ A practical checklist to maximize developer discovery, community pack adoption, 
 - [ ] **GitHub Topics** (add all):
   `claude-code`, `gemini-cli`, `codex`, `chatgpt`, `agent-skills`, `mcp`, `token-optimization`, `ai-agents`, `multi-agent`, `rust`, `developer-tools`, `llm-workflow`
 - [ ] **Enable GitHub Discussions** (`Settings → Features → Discussions`) with categories: `Show & Tell (Community Packs)`, `Ideas`, `Q&A`.
-- [ ] **Publish Real Binaries**: Tag `v0.2.5` so `.github/workflows/release.yml` publishes Windows/macOS/Linux binaries + `checksums.txt`.
-- [ ] **Publish 2 Companion Repos**:
+- [x] **Publish Real Binaries**: Tag `v0.3.0` published with Windows/macOS/Linux binaries + `checksums.txt`.
+- [x] **Publish 2 Companion Repos**:
   - `TranNhatPhi/ptechstack-claude-pack` (real installable pack)
-  - `TranNhatPhi/ptechstack-pack-template` (enable **Template repository** so devs click "Use this template")
+  - `TranNhatPhi/ptechstack-pack-template` (Template repository enabled)
+- [ ] **Ready-to-post Launch Drafts**: See [`docs/launch-posts.md`](launch-posts.md) for copy-paste posts for Show HN, Reddit, X, Viblo/VN, and Awesome Lists.
 
 ---
 

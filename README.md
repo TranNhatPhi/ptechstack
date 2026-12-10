@@ -27,6 +27,27 @@
   <img src="docs/images/token-optimization.svg" alt="Ptechstack Token Optimization vs Monolithic Prompt Packs" width="100%" />
 </p>
 
+<details open>
+<summary><strong>Real measured output from <code>ptechstack budget</code> (7 skills, 6 workflows, 16 assets synced to all 4 AIs)</strong></summary>
+
+```text
+Ptechstack — Token Budget Report
+======================================
+Always-on threshold: 800 tokens/turn
+
+Always-on rule files (loaded every turn):
+  - CLAUDE.md      ~  377 tokens (1510 bytes)
+  - GEMINI.md      ~  377 tokens (1510 bytes)
+  - AGENTS.md      ~  377 tokens (1510 bytes)
+
+Lazy-loaded skill assets: 16 file(s), ~2859 total tokens (loaded ONLY on demand)
+Monolithic baseline (if all skills were always-on): ~3236 tokens/turn
+Ptechstack always-on average:                 ~377 tokens/turn
+Estimated per-turn input token savings:             88.3%
+```
+
+</details>
+
 ---
 
 ## Architecture & Multi-AI Sync Flow
