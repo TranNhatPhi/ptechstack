@@ -1,0 +1,20 @@
+id: claude-deep-review
+version: 0.1.0
+title: Claude Deep Review & Security Audit
+description: Two-stage independent read-only review combining subagent regression analysis and security auditing.
+
+steps:
+  - id: subagent-review
+    skill: claude-subagent-review
+    role: reviewer
+    read_only: true
+
+  - id: security-check
+    skill: security-audit
+    role: reviewer
+    read_only: true
+
+completion:
+  require:
+    - review_completed
+    - evidence_recorded

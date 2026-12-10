@@ -1,0 +1,15 @@
+id: pr-preparation
+version: 0.1.0
+title: Pull Request Preparation
+description: Generate an evidence-backed pull request summary ready for human reviewers.
+
+steps:
+  - id: summarize-pr
+    skill: pr-summary
+    role: reviewer
+    read_only: true
+
+completion:
+  require:
+    - review_completed
+    - evidence_recorded

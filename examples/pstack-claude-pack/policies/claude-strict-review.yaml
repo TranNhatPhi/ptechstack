@@ -1,0 +1,17 @@
+id: claude-strict-review
+version: 0.1.0
+description: Enforces strict read-only boundaries and blocks destructive git/deploy commands during Claude Code workflows.
+rules:
+  forbid_secrets_in_project_files: true
+  require_read_only_for_reviewers: true
+  allow_auto_deploy_production: false
+  allow_auto_merge_pr: false
+protected_paths:
+  - ".env"
+  - ".env.*"
+  - "secrets/**"
+  - ".claude/settings.local.json"
+denied_command_patterns:
+  - "git push --force"
+  - "git reset --hard"
+  - "rm -rf /"
