@@ -1,0 +1,104 @@
+# Default production values for Ptechstack v1.0.0 GA on Kubernetes
+
+imagePullSecrets: []
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+auth:
+  # Set via --set auth.apiToken=... or external Secret Manager
+  apiToken: ""
+  oidcIssuer: ""
+  oidcAudience: ""
+  oidcHmacSecret: ""
+  ssoRoleMap: "org-admins=admin,reviewers=reviewer,engineers=developer"
+  githubClientId: ""
+  githubCallbackUrl: ""
+
+postgres:
+  enabled: true
+  image: postgres:16-alpine
+  database: ptechstack
+  user: ptechstack
+  password: "change-me-in-production"
+  storageSize: 10Gi
+  storageClassName: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+api:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/trannhatphi/ptechstack-api
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8080
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+worker:
+  enabled: true
+  replicaCount: 2
+  pollIntervalMs: 2000
+  image:
+    repository: ghcr.io/trannhatphi/ptechstack-worker
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+mcpHttp:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/trannhatphi/ptechstack-mcp
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8787
+
+dashboard:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/trannhatphi/ptechstack-dashboard
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 4173
+
+autoscaling:
+  enabled: true
+  apiMinReplicas: 2
+  apiMaxReplicas: 6
+  workerMinReplicas: 2
+  workerMaxReplicas: 10
+  targetCPUUtilizationPercentage: 75
+
+ingress:
+  enabled: false
+  className: nginx
+  host: ptechstack.example.com
+  tlsSecretName: ""

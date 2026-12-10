@@ -2,7 +2,7 @@
   "name": "ptechstack-vscode",
   "displayName": "Ptechstack — Multi-AI Workflow & Token Optimizer",
   "description": "Manage Agent Skills, Progressive Disclosure token budgets (~88.6% savings), 4-AI adapter sync (Claude Code, Gemini CLI, Codex, ChatGPT), and workspace diagnostics directly inside VS Code, Cursor, or Windsurf.",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "publisher": "trannhatphi",
   "license": "MIT",
   "repository": {

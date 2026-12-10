@@ -1,0 +1,96 @@
+{{- if .Values.api.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ptechstack.fullname" . }}-api
+  labels:
+    {{- include "ptechstack.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  replicas: {{ .Values.api.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      labels:
+        {{- include "ptechstack.labels" . | nindent 8 }}
+        app.kubernetes.io/component: api
+    spec:
+      securityContext:
+        runAsNonRoot: {{ .Values.securityContext.runAsNonRoot }}
+        runAsUser: {{ .Values.securityContext.runAsUser }}
+        fsGroup: {{ .Values.securityContext.fsGroup }}
+      containers:
+        - name: api
+          image: "{{ .Values.api.image.repository }}:{{ .Values.api.image.tag }}"
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.api.service.port }}
+              name: http
+          env:
+            - name: PTECHSTACK_API_HOST
+              value: "0.0.0.0"
+            - name: PTECHSTACK_API_PORT
+              value: {{ .Values.api.service.port | quote }}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ptechstack.fullname" . }}-secrets
+                  key: DATABASE_URL
+            - name: PTECHSTACK_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ptechstack.fullname" . }}-secrets
+                  key: PTECHSTACK_API_TOKEN
+            - name: PTECHSTACK_OIDC_ISSUER
+              value: {{ .Values.auth.oidcIssuer | quote }}
+            - name: PTECHSTACK_OIDC_AUDIENCE
+              value: {{ .Values.auth.oidcAudience | quote }}
+            - name: PTECHSTACK_OIDC_HMAC_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ptechstack.fullname" . }}-secrets
+                  key: PTECHSTACK_OIDC_HMAC_SECRET
+            - name: PTECHSTACK_SSO_ROLE_MAP
+              value: {{ .Values.auth.ssoRoleMap | quote }}
+            - name: GITHUB_OAUTH_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ptechstack.fullname" . }}-secrets
+                  key: GITHUB_OAUTH_CLIENT_ID
+            - name: GITHUB_OAUTH_CALLBACK_URL
+              value: {{ .Values.auth.githubCallbackUrl | quote }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ptechstack.fullname" . }}-api
+  labels:
+    {{- include "ptechstack.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  type: {{ .Values.api.service.type }}
+  ports:
+    - port: {{ .Values.api.service.port }}
+      targetPort: http
+      name: http
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: api
+{{- end }}

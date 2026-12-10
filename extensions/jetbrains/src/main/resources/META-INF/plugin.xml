@@ -1,0 +1,56 @@
+<idea-plugin>
+    <id>dev.ptechstack.jetbrains</id>
+    <name>Ptechstack — Multi-AI Workflow &amp; Token Optimizer</name>
+    <vendor url="https://github.com/TranNhatPhi/ptechstack">Ptechstack Contributors</vendor>
+    <version>1.0.0</version>
+
+    <description><![CDATA[
+        Integrate Ptechstack directly inside IntelliJ IDEA, WebStorm, PyCharm, RustRover, and GoLand:
+        <ul>
+            <li>Live Status Bar indicator for 4-AI adapter parity &amp; always-on token footprint (~88.6% savings)</li>
+            <li>Ptechstack Tool Window listing workspace Agent Skills, Workflows, and active Task Contracts</li>
+            <li>1-click Tools menu actions for Doctor (--fix), Compact Sync, Token Budget, and Evaluation Benchmark</li>
+        </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow
+            id="Ptechstack"
+            anchor="right"
+            factoryClass="dev.ptechstack.jetbrains.PtechstackToolWindowFactory" />
+        <statusBarWidgetFactory
+            id="PtechstackStatusBarWidget"
+            implementation="dev.ptechstack.jetbrains.PtechstackStatusBarWidgetFactory" />
+        <notificationGroup
+            id="Ptechstack Notifications"
+            displayType="BALLOON" />
+    </extensions>
+
+    <actions>
+        <group id="Ptechstack.ToolsMenu" text="Ptechstack" popup="true">
+            <add-to-group group-id="ToolsMenu" anchor="last" />
+            <action
+                id="Ptechstack.DoctorFixAction"
+                class="dev.ptechstack.jetbrains.DoctorFixAction"
+                text="Run Doctor &amp; Auto-Fix (Grade A)"
+                description="Diagnose Ptechstack workspace and auto-sync all 4 AI adapters in compact mode" />
+            <action
+                id="Ptechstack.SyncCompactAction"
+                class="dev.ptechstack.jetbrains.SyncCompactAction"
+                text="Sync All 4 AI Adapters (Compact)"
+                description="Compile Progressive Disclosure indexes for Claude Code, Gemini CLI, Codex, and ChatGPT Web" />
+            <action
+                id="Ptechstack.TokenBudgetAction"
+                class="dev.ptechstack.jetbrains.TokenBudgetAction"
+                text="Show Token Budget Report"
+                description="Measure always-on token overhead vs monolithic baseline" />
+            <action
+                id="Ptechstack.EvalBenchmarkAction"
+                class="dev.ptechstack.jetbrains.EvalBenchmarkAction"
+                text="Run Evaluation Benchmark"
+                description="Compute 4-dimension workspace score (0-100 / Grade A-F)" />
+        </group>
+    </actions>
+</idea-plugin>

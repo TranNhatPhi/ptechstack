@@ -269,6 +269,23 @@ See [`apps/api/README.md`](apps/api/README.md) for the full REST API, PostgreSQL
 
 ---
 
+## Production GA: Pack Signing, Kubernetes Helm Chart & JetBrains Plugin (v1.0.0)
+
+- **Cryptographic Pack Signing (`ptechstack sign` & `ptechstack verify-pack`)**: Protect community and enterprise skill packs against supply-chain tampering with deterministic Merkle SHA-256 file manifests + HMAC-SHA256 signatures (`ptechstack-pack.sig.json`):
+  ```bash
+  ptechstack sign --pack ./examples/ptechstack-claude-pack --key "$PTECHSTACK_SIGNING_KEY"
+  ptechstack verify-pack --pack ./examples/ptechstack-claude-pack --key "$PTECHSTACK_SIGNING_KEY" --require-key
+  ```
+- **Production Kubernetes Helm Chart (`deploy/helm/ptechstack/`)**: Deploy PostgreSQL 16, Axum Team API + HPA, Remote Cloud Workers + HPA, HTTP MCP Server, Web Dashboard, non-root `securityContext`, and Ingress routing in one command:
+  ```bash
+  helm upgrade --install ptechstack ./deploy/helm/ptechstack --namespace ptechstack --create-namespace
+  ```
+- **JetBrains IDE Plugin (`extensions/jetbrains/`)**: Native Kotlin plugin for IntelliJ IDEA, WebStorm, PyCharm, RustRover, and GoLand (Status Bar token budget widget, Workspace Tool Window, and `Tools → Ptechstack` actions).
+
+See the full release history in [`CHANGELOG.md`](CHANGELOG.md).
+
+---
+
 ## Build & Publish Your Own Community Library (Like `ptechstack+claude`)
 
 <p align="center">
@@ -298,9 +315,13 @@ ptechstack/
 │   ├── worker/                       # Pure-Rust Remote Cloud Worker runner with hard PolicyEngine command guardrails
 │   └── dashboard/                    # Zero-dependency Local-First Web Dashboard & REST API (7 screens + Marketplace & Workers)
 ├── extensions/
-│   └── vscode/                       # Zero-dependency VS Code / Cursor / Windsurf extension (Status Bar + Explorer + 6 commands)
+│   ├── vscode/                       # Zero-dependency VS Code / Cursor / Windsurf extension (Status Bar + Explorer + 6 commands)
+│   └── jetbrains/                    # Native Kotlin JetBrains IDE plugin (IntelliJ IDEA, WebStorm, PyCharm, RustRover, GoLand)
+├── deploy/
+│   └── helm/ptechstack/              # Production Kubernetes Helm v2 chart (StatefulSet, HPA, Ingress, non-root securityContext)
 ├── migrations/
 │   └── 001_initial_schema.sql        # Production PostgreSQL schema (orgs, RBAC, skills, workflows, tasks, evals, audit)
+├── CHANGELOG.md                      # Complete release changelog from v0.1.0 to v1.0.0 GA
 ├── Dockerfile.api                    # Multi-stage pure-Rust Docker image for ptechstack-api
 ├── Dockerfile.worker                 # Multi-stage pure-Rust Docker image for ptechstack-worker
 ├── docker-compose.yml                # Self-hosted PostgreSQL 16 + Axum API + Remote Worker + HTTP MCP + Web Dashboard stack
@@ -341,8 +362,8 @@ ptechstack/
 - **v0.6 (Done)**: **Evaluation Benchmark Engine** (`crates/ptechstack-eval`, `ptechstack eval --min-score`), **5-Role RBAC** (`ptechstack rbac`), **OpenTelemetry Execution Traces & Audit Logs** (`ptechstack audit`, `.ptechstack/telemetry/*.jsonl`), and the 6th Dashboard view (**Evaluations & Traces**).
 - **v0.7 (Done)**: Pure-Rust **Axum Team REST API** (`apps/api`) with Bearer auth + RBAC enforcement, production **PostgreSQL 16 schema** (`migrations/001_initial_schema.sql`), **Docker Compose self-hosting stack**, and **OpenTelemetry OTLP/JSON exporter** (`ptechstack telemetry` & `/api/telemetry/otlp`).
 - **v0.8 (Done)**: Live **PostgreSQL persistence** (`tokio-postgres`) in `apps/api`, **OIDC JWT (HS256) & GitHub OAuth SSO** with org-group RBAC sync (`/api/auth/providers`, `/api/auth/whoami`), **`ptechstack doctor --fix`** one-command workspace optimizer, `Dockerfile.api` + dual binary releases (`ptechstack` + `ptechstack-api`), and Node 24 native GitHub Actions.
-- **v0.9 (Current)**: Pure-Rust **Remote Cloud Worker (`apps/worker` / `ptechstack-worker`)** with hard PolicyEngine command guardrails & job queue API, **VS Code / Cursor / Windsurf Extension (`extensions/vscode/`)**, **7th Dashboard screen (Team Skill Marketplace + Remote Workers)**, and triple binary releases (`ptechstack` + `ptechstack-api` + `ptechstack-worker`).
-- **v1.0 (Next)**: Stable v1.0 GA release, JetBrains IDE plugin, signed community pack verification (Sigstore/cosign), and Helm chart for Kubernetes deployments.
+- **v0.9 (Done)**: Pure-Rust **Remote Cloud Worker (`apps/worker` / `ptechstack-worker`)** with hard PolicyEngine command guardrails & job queue API, **VS Code / Cursor / Windsurf Extension (`extensions/vscode/`)**, **7th Dashboard screen (Team Skill Marketplace + Remote Workers)**, and triple binary releases (`ptechstack` + `ptechstack-api` + `ptechstack-worker`).
+- **v1.0.0 GA (Current)**: **Cryptographic Community Pack Signing** (`ptechstack sign` / `ptechstack verify-pack`), **Production Kubernetes Helm Chart** (`deploy/helm/ptechstack/`), **JetBrains IDE Plugin** (`extensions/jetbrains/`), full [`CHANGELOG.md`](CHANGELOG.md), and 7 automated CI verification suites.
 
 ## Contributing & License
 

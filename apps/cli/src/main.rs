@@ -8,7 +8,9 @@ use ptechstack_core::{
 use ptechstack_eval::EvaluationEngine;
 use ptechstack_mcp::McpServer;
 use ptechstack_policy::{RbacAction, RbacEnforcer, WorkspaceRole};
-use ptechstack_registry::{Registry, ValidationSeverity, Validator};
+use ptechstack_registry::{
+    sign_pack_dir, verify_pack_dir, write_pack_signature, Registry, ValidationSeverity, Validator,
+};
 use ptechstack_workflow::{
     BudgetAnalyzer, ContextPacker, Coordinator, EvidenceVerifier, TaskStore, TelemetryLogger,
     WorkflowEngine, WorktreeManager,
@@ -316,6 +318,32 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
+
+    /// Cryptographically sign a Ptechstack community pack (Merkle SHA-256 + HMAC-SHA256)
+    Sign {
+        #[arg(long, default_value = ".")]
+        pack: PathBuf,
+        /// Signing key (falls back to PTECHSTACK_SIGNING_KEY env var; omits HMAC if unset)
+        #[arg(long)]
+        key: Option<String>,
+        /// Optional key identifier recorded in ptechstack-pack.sig.json
+        #[arg(long)]
+        key_id: Option<String>,
+    },
+
+    /// Verify a signed Ptechstack community pack for tampering, injected files, and valid signature
+    VerifyPack {
+        #[arg(long, default_value = ".")]
+        pack: PathBuf,
+        /// Signing key (falls back to PTECHSTACK_SIGNING_KEY env var)
+        #[arg(long)]
+        key: Option<String>,
+        /// Fail if no cryptographic key is supplied to verify HMAC-SHA256 signature
+        #[arg(long)]
+        require_key: bool,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -490,6 +518,13 @@ fn main() -> Result<()> {
         Commands::Rbac { role, action, path } => cmd_rbac(&path, role.into(), action.into()),
         Commands::Telemetry { path, limit, out } => cmd_telemetry(&path, limit, out),
         Commands::Doctor { path, fix, json } => cmd_doctor(&path, fix, json),
+        Commands::Sign { pack, key, key_id } => cmd_sign_pack(&pack, key, key_id),
+        Commands::VerifyPack {
+            pack,
+            key,
+            require_key,
+            json,
+        } => cmd_verify_pack(&pack, key, require_key, json),
     }
 }
 
@@ -1298,6 +1333,64 @@ fn cmd_doctor(root: &Path, fix: bool, as_json: bool) -> Result<()> {
         }
     } else {
         println!("\nWorkspace is healthy and optimized for all 4 AI assistants!");
+    }
+    Ok(())
+}
+
+fn cmd_sign_pack(pack_dir: &Path, key: Option<String>, key_id: Option<String>) -> Result<()> {
+    let resolved_key = key.or_else(|| {
+        std::env::var("PTECHSTACK_SIGNING_KEY")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+    });
+    let sig = sign_pack_dir(pack_dir, resolved_key.as_deref(), key_id.as_deref())?;
+    let out = write_pack_signature(pack_dir, &sig)?;
+    println!(
+        "Signed pack at {}\n  Algorithm: {}\n  Key ID: {}\n  Files hashed: {}\n  Merkle Root SHA-256: {}\n  Signature file: {}",
+        pack_dir.display(),
+        sig.algorithm,
+        sig.key_id,
+        sig.files.len(),
+        sig.root_sha256,
+        out.display()
+    );
+    Ok(())
+}
+
+fn cmd_verify_pack(
+    pack_dir: &Path,
+    key: Option<String>,
+    require_key: bool,
+    as_json: bool,
+) -> Result<()> {
+    let resolved_key = key.or_else(|| {
+        std::env::var("PTECHSTACK_SIGNING_KEY")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+    });
+    let report = verify_pack_dir(pack_dir, resolved_key.as_deref(), require_key)?;
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else if report.valid {
+        println!(
+            "VERIFIED: pack '{}' passed integrity check ({} files, algorithm={}, key_id={}, signature_checked={})",
+            pack_dir.display(),
+            report.verified_files,
+            report.algorithm,
+            report.key_id,
+            report.signature_checked
+        );
+    } else {
+        println!("FAILED pack verification for '{}':", pack_dir.display());
+        for err in &report.errors {
+            println!("  [ERROR] {err}");
+        }
+    }
+    if !report.valid {
+        bail!(
+            "Pack verification failed with {} error(s).",
+            report.errors.len()
+        );
     }
     Ok(())
 }

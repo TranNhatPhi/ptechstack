@@ -1,0 +1,45 @@
+{{- if .Values.worker.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ptechstack.fullname" . }}-worker
+  labels:
+    {{- include "ptechstack.labels" . | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  replicas: {{ .Values.worker.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: worker
+  template:
+    metadata:
+      labels:
+        {{- include "ptechstack.labels" . | nindent 8 }}
+        app.kubernetes.io/component: worker
+    spec:
+      securityContext:
+        runAsNonRoot: {{ .Values.securityContext.runAsNonRoot }}
+        runAsUser: {{ .Values.securityContext.runAsUser }}
+        fsGroup: {{ .Values.securityContext.fsGroup }}
+      containers:
+        - name: worker
+          image: "{{ .Values.worker.image.repository }}:{{ .Values.worker.image.tag }}"
+          imagePullPolicy: {{ .Values.worker.image.pullPolicy }}
+          env:
+            - name: PTECHSTACK_API_URL
+              value: {{ printf "http://%s-api:%v" (include "ptechstack.fullname" .) .Values.api.service.port | quote }}
+            - name: PTECHSTACK_POLL_MS
+              value: {{ .Values.worker.pollIntervalMs | quote }}
+            - name: PTECHSTACK_WORKER_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: PTECHSTACK_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ptechstack.fullname" . }}-secrets
+                  key: PTECHSTACK_API_TOKEN
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+{{- end }}

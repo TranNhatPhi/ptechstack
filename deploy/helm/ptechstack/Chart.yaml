@@ -1,0 +1,19 @@
+apiVersion: v2
+name: ptechstack
+description: Production Kubernetes Helm chart for Ptechstack — Multi-AI Engineering Control Plane (Axum Team API, Remote Cloud Worker, PostgreSQL 16, HTTP MCP Server & Web Dashboard)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+home: https://trannhatphi.github.io/ptechstack
+sources:
+  - https://github.com/TranNhatPhi/ptechstack
+keywords:
+  - ptechstack
+  - ai-agents
+  - mcp
+  - claude-code
+  - gemini-cli
+  - codex
+maintainers:
+  - name: Ptechstack Contributors
+    url: https://github.com/TranNhatPhi/ptechstack

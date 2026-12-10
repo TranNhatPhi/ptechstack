@@ -1,0 +1,37 @@
+# Changelog — Ptechstack
+
+All notable milestones of **Ptechstack** from initial release through **v1.0.0 GA**.
+
+## [1.0.0] — General Availability (GA)
+- **Cryptographic Community Pack Signing (`ptechstack sign` & `ptechstack verify-pack`)**: Pure-Rust Merkle SHA-256 file manifest + HMAC-SHA256 cryptographic signature (`ptechstack-pack.sig.json`) with tamper, missing-file, and injected-file detection.
+- **Production Kubernetes Helm Chart (`deploy/helm/ptechstack/`)**: Complete Helm v2 chart deploying PostgreSQL 16 StatefulSet, Axum Team API + HPA, Remote Cloud Workers + HPA, HTTP MCP Server, 7-screen Web Dashboard, non-root `securityContext`, `/health` probes, and unified Ingress routing (`/api`, `/mcp`, `/`).
+- **JetBrains IDE Plugin (`extensions/jetbrains/`)**: Native Kotlin plugin for IntelliJ IDEA, WebStorm, PyCharm, RustRover, and GoLand with live Status Bar token budget widget, Workspace Tool Window, and 4 `Tools → Ptechstack` actions.
+- **Zero-Dependency Verifiers**: Added CI verification for the Helm Chart (`deploy/helm/verify-chart.mjs`), JetBrains Plugin (`extensions/jetbrains/test.mjs`), and signed pack smoke-tests.
+
+## [0.9.0]
+- Pure-Rust **Remote Cloud Worker (`apps/worker` / `ptechstack-worker`)** with hard `PolicyEngine` command guardrails and end-to-end Job Queue API in `apps/api`.
+- Zero-dependency **VS Code / Cursor / Windsurf Extension (`extensions/vscode/`)**.
+- **7th Web Dashboard Screen (`Marketplace & Workers`)** with 1-click community pack installation and live remote worker monitoring.
+- Triple cross-platform binary releases (`ptechstack`, `ptechstack-api`, `ptechstack-worker`).
+
+## [0.8.0]
+- Live **PostgreSQL 16 persistence** (`tokio-postgres`) in `apps/api`.
+- **OIDC JWT (HS256) & GitHub OAuth SSO** with org/group RBAC mapping (`/api/auth/providers`, `/api/auth/whoami`).
+- **`ptechstack doctor --fix`** one-command workspace optimizer toward Grade A (100/100).
+- `Dockerfile.api`, dual binary releases, and Node 24 native GitHub Actions.
+
+## [0.7.0]
+- Pure-Rust **Axum 0.8 Team REST API (`apps/api`)**, production PostgreSQL schema (`migrations/001_initial_schema.sql`), self-hosted `docker-compose.yml`, and **OpenTelemetry OTLP/JSON exporter (`ptechstack telemetry`)**.
+
+## [0.6.0]
+- **4-Dimension Evaluation Benchmark Engine (`crates/ptechstack-eval`, `ptechstack eval --min-score`)**, **5-Role RBAC (`ptechstack rbac`)**, and **OTel execution traces & audit logs (`ptechstack audit`)**.
+
+## [0.5.0]
+- Zero-dependency **Local-First Web Dashboard & REST API (`apps/dashboard/`)** with Overview, Task Monitor & 1-Click Approval, Skill Registry, Workflow Explorer, and Token Budget Analytics.
+
+## [0.4.0]
+- Built-in **Rust stdio MCP Server (`ptechstack mcp`)** + zero-dependency **Dual-Transport HTTP/stdio MCP Server** (`adapters/chatgpt/mcp-server/`) exposing 7 tools.
+- Live **GitHub Pages Landing Site & Token Savings Calculator** (`https://trannhatphi.github.io/ptechstack`).
+
+## [0.1.0 – 0.3.0]
+- Universal Skill Format (`SKILL.md`), pure-Rust Core/Policy/Registry/Workflow/Adapters crates, **Progressive Disclosure Token Optimization (~88.6% measured always-on savings)**, `ptechstack budget`, `ptechstack context-pack`, Git worktree isolation, independent cross-provider review, and 5 official community packs.

@@ -25,6 +25,10 @@ jobs:
         run: node apps/dashboard/test.mjs
       - name: Run VS Code Extension manifest & activation tests
         run: node extensions/vscode/test.mjs
+      - name: Verify JetBrains Plugin descriptor & Kotlin class bindings
+        run: node extensions/jetbrains/test.mjs
+      - name: Verify Kubernetes Helm Chart structure & security contexts
+        run: node deploy/helm/verify-chart.mjs
 
   rust:
     name: Rust Build, Test & CLI Validate
@@ -46,11 +50,14 @@ jobs:
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-nextjs-pack
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-python-ai-pack
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-rust-pack
-      - name: Smoke-test RBAC, Evaluation, Doctor, and OTLP Telemetry CLI gates
+      - name: Smoke-test RBAC, Evaluation, Doctor, Pack Signing, and OTLP Telemetry CLI gates
         run: |
           cargo run -p ptechstack-cli -- rbac --role reviewer --action approve-task
           cargo run -p ptechstack-cli -- eval --json
           cargo run -p ptechstack-cli -- doctor --json
           cargo run -p ptechstack-cli -- telemetry --limit 10
+          cp -r ./examples/ptechstack-claude-pack /tmp/signed-pack-smoke
+          cargo run -p ptechstack-cli -- sign --pack /tmp/signed-pack-smoke --key ci-smoke-secret --key-id ci-key
+          cargo run -p ptechstack-cli -- verify-pack --pack /tmp/signed-pack-smoke --key ci-smoke-secret --require-key --json
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings

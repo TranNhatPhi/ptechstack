@@ -1,0 +1,45 @@
+{{- if .Values.mcpHttp.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ptechstack.fullname" . }}-mcp
+  labels:
+    {{- include "ptechstack.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp
+spec:
+  replicas: {{ .Values.mcpHttp.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: mcp
+  template:
+    metadata:
+      labels:
+        {{- include "ptechstack.labels" . | nindent 8 }}
+        app.kubernetes.io/component: mcp
+    spec:
+      containers:
+        - name: mcp
+          image: "{{ .Values.mcpHttp.image.repository }}:{{ .Values.mcpHttp.image.tag }}"
+          imagePullPolicy: {{ .Values.mcpHttp.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.mcpHttp.service.port }}
+              name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ptechstack.fullname" . }}-mcp
+  labels:
+    {{- include "ptechstack.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp
+spec:
+  type: {{ .Values.mcpHttp.service.type }}
+  ports:
+    - port: {{ .Values.mcpHttp.service.port }}
+      targetPort: http
+      name: http
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: mcp
+{{- end }}

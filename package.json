@@ -1,8 +1,8 @@
 {
   "name": "ptechstack",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Ptechstack — Multi-AI Engineering Workflow Platform, MCP Server, Web Dashboard, Team API, Remote Worker, VS Code Extension & Token Optimization Engine.",
+  "description": "Ptechstack v1.0 GA — Multi-AI Engineering Workflow Platform, MCP Server, Web Dashboard, Team API, Remote Worker, Kubernetes Helm Chart, VS Code & JetBrains Extensions, and Token Optimization Engine.",
   "license": "MIT",
   "scripts": {
     "build:rust": "cargo build --workspace",
@@ -12,6 +12,8 @@
     "test:mcp": "node adapters/chatgpt/mcp-server/test.mjs",
     "test:dashboard": "node apps/dashboard/test.mjs",
     "test:vscode": "node extensions/vscode/test.mjs",
+    "test:jetbrains": "node extensions/jetbrains/test.mjs",
+    "test:helm": "node deploy/helm/verify-chart.mjs",
     "dashboard": "node apps/dashboard/server.mjs --path . --port 4173",
     "validate:registry": "cargo run -p ptechstack-cli -- validate --registry ./registry",
     "typecheck": "pnpm -r --if-present typecheck"
