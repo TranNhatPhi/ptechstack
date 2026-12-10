@@ -8,11 +8,11 @@ dist/
 .next/
 *.tsbuildinfo
 
-# Local Pstack runtime outputs
-.pstack/runs/
-.pstack/evidence/
-.pstack/chatgpt/
-.pstack/worktrees/
+# Local Ptechstack runtime outputs
+.ptechstack/runs/
+.ptechstack/evidence/
+.ptechstack/chatgpt/
+.ptechstack/worktrees/
 
 # OS / Editor
 .DS_Store

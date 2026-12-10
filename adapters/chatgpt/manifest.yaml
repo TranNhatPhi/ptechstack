@@ -13,8 +13,8 @@ modes:
   - prompt_skill_pack
   - mcp_app
 outputs:
-  pack_dir: .pstack/chatgpt
-  project_instructions: .pstack/chatgpt/PROJECT_INSTRUCTIONS.md
-  skill_pack: .pstack/chatgpt/SKILL_PACK.md
-  task_packet_template: .pstack/chatgpt/TASK_PACKET_TEMPLATE.md
-  mcp_manifest: .pstack/chatgpt/mcp-manifest.json
+  pack_dir: .ptechstack/chatgpt
+  project_instructions: .ptechstack/chatgpt/PROJECT_INSTRUCTIONS.md
+  skill_pack: .ptechstack/chatgpt/SKILL_PACK.md
+  task_packet_template: .ptechstack/chatgpt/TASK_PACKET_TEMPLATE.md
+  mcp_manifest: .ptechstack/chatgpt/mcp-manifest.json

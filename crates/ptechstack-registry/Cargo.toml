@@ -1,0 +1,11 @@
+[package]
+name = "ptechstack-registry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ptechstack-core = { workspace = true }
+serde_yaml = { workspace = true }
+thiserror = { workspace = true }
+walkdir = { workspace = true }

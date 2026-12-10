@@ -1,20 +1,20 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/pstack-core",
-    "crates/pstack-policy",
-    "crates/pstack-registry",
-    "crates/pstack-workflow",
-    "crates/pstack-adapters",
+    "crates/ptechstack-core",
+    "crates/ptechstack-policy",
+    "crates/ptechstack-registry",
+    "crates/ptechstack-workflow",
+    "crates/ptechstack-adapters",
     "apps/cli",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.6"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/TranNhatPhi/universal-pstack"
-authors = ["Universal Pstack Contributors"]
+repository = "https://github.com/TranNhatPhi/ptechstack"
+authors = ["Ptechstack Contributors"]
 
 [workspace.dependencies]
 anyhow = "1.0"
@@ -29,8 +29,8 @@ toml = "0.8"
 walkdir = "2.5"
 tempfile = "3.13"
 
-pstack-core = { path = "crates/pstack-core" }
-pstack-policy = { path = "crates/pstack-policy" }
-pstack-registry = { path = "crates/pstack-registry" }
-pstack-workflow = { path = "crates/pstack-workflow" }
-pstack-adapters = { path = "crates/pstack-adapters" }
+ptechstack-core = { path = "crates/ptechstack-core" }
+ptechstack-policy = { path = "crates/ptechstack-policy" }
+ptechstack-registry = { path = "crates/ptechstack-registry" }
+ptechstack-workflow = { path = "crates/ptechstack-workflow" }
+ptechstack-adapters = { path = "crates/ptechstack-adapters" }

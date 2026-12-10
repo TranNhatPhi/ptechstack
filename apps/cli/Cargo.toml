@@ -1,20 +1,20 @@
 [package]
-name = "pstack-cli"
+name = "ptechstack-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "pstack"
+name = "ptechstack"
 path = "src/main.rs"
 
 [dependencies]
 anyhow = { workspace = true }
 clap = { workspace = true }
-pstack-adapters = { workspace = true }
-pstack-core = { workspace = true }
-pstack-registry = { workspace = true }
-pstack-workflow = { workspace = true }
+ptechstack-adapters = { workspace = true }
+ptechstack-core = { workspace = true }
+ptechstack-registry = { workspace = true }
+ptechstack-workflow = { workspace = true }
 serde_json = { workspace = true }
 serde_yaml = { workspace = true }
 walkdir = { workspace = true }

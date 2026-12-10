@@ -1,4 +1,4 @@
-name: Validate Pstack Pack
+name: Validate Ptechstack Pack
 
 on:
   push:
@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install pstack CLI
-        run: curl -fsSL https://raw.githubusercontent.com/TranNhatPhi/universal-pstack/main/scripts/install.sh | bash
+      - name: Install ptechstack CLI
+        run: curl -fsSL https://raw.githubusercontent.com/TranNhatPhi/ptechstack/main/scripts/install.sh | bash
       - name: Validate pack manifest, skills, workflows, and policies
-        run: ~/.local/bin/pstack validate --registry .
+        run: ~/.local/bin/ptechstack validate --registry .

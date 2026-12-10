@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-Publishes a local Universal Pstack pack directory (e.g. .\examples\pstack-claude-pack)
-as a standalone public GitHub repository so anyone can run `pstack install github:<owner>/<repo>`.
+Publishes a local Ptechstack pack directory (e.g. .\examples\ptechstack-claude-pack)
+as a standalone public GitHub repository so anyone can run `ptechstack install github:<owner>/<repo>`.
 
 .EXAMPLE
-.\scripts\publish-pack.ps1 -PackDir .\examples\pstack-claude-pack -RepoName pstack-claude-pack -Description "Pstack + Claude Code Extension Pack for Universal Pstack"
+.\scripts\publish-pack.ps1 -PackDir .\examples\ptechstack-claude-pack -RepoName ptechstack-claude-pack -Description "Official Ptechstack + Claude Code Extension Pack"
 
 .EXAMPLE
-.\scripts\publish-pack.ps1 -PackDir .\examples\community-pack-template -RepoName pstack-pack-template -Description "Template repository for creating custom Universal Pstack libraries" -AsTemplate
+.\scripts\publish-pack.ps1 -PackDir .\examples\community-pack-template -RepoName ptechstack-pack-template -Description "Template repository for creating custom Ptechstack libraries" -AsTemplate
 #>
 
 param(
@@ -17,7 +17,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$RepoName,
 
-    [string]$Description = "Community library pack for Universal Pstack",
+    [string]$Description = "Community library pack for Ptechstack",
 
     [switch]$AsTemplate
 )
@@ -25,15 +25,15 @@ param(
 $ErrorActionPreference = "Stop"
 
 $ResolvedPack = (Resolve-Path $PackDir).Path
-if (-not (Test-Path (Join-Path $ResolvedPack "pstack-pack.yaml"))) {
-    throw "Directory '$ResolvedPack' does not contain a pstack-pack.yaml manifest."
+if (-not (Test-Path (Join-Path $ResolvedPack "ptechstack-pack.yaml"))) {
+    throw "Directory '$ResolvedPack' does not contain a ptechstack-pack.yaml manifest."
 }
 
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
     throw "GitHub CLI (gh) is required. Install from https://cli.github.com/"
 }
 
-$StageDir = Join-Path ([System.IO.Path]::GetTempPath()) ("pstack-publish-" + $RepoName + "-" + [System.Guid]::NewGuid().ToString("N"))
+$StageDir = Join-Path ([System.IO.Path]::GetTempPath()) ("ptechstack-publish-" + $RepoName + "-" + [System.Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
 
 try {
@@ -48,7 +48,7 @@ try {
     try {
         git init -b main
         git add .
-        git commit -m "feat: initial release of $RepoName for Universal Pstack"
+        git commit -m "feat: initial release of $RepoName for Ptechstack"
 
         gh repo create $RepoName --public --description $Description --source=. --remote=origin --push
 
@@ -60,7 +60,7 @@ try {
 
         Write-Host ""
         Write-Host "Published $RepoName successfully!" -ForegroundColor Green
-        Write-Host "Community install command: pstack install github:<your-handle>/$RepoName"
+        Write-Host "Community install command: ptechstack install github:<your-handle>/$RepoName"
     } finally {
         Pop-Location
     }

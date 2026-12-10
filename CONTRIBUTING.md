@@ -1,19 +1,19 @@
-# Contributing to Universal Pstack
+# Contributing to Ptechstack
 
-Welcome! Universal Pstack is an open, provider-agnostic engineering workflow platform. Anyone can contribute core improvements **or** publish their own standalone community skill/workflow library on GitHub.
+Welcome! Ptechstack is an open, provider-agnostic engineering workflow platform. Anyone can contribute core improvements **or** publish their own standalone community skill/workflow library on GitHub.
 
 ## Ways to Contribute
 
-1. **Publish your own Community Library Pack** (recommended for domain/stack/provider extensions like `pstack-claude-*`, `pstack-rust`, `pstack-security`, `pstack-nextjs`):
+1. **Publish your own Community Library Pack** (recommended for domain/stack/provider extensions like `ptechstack-claude-*`, `ptechstack-rust`, `ptechstack-security`, `ptechstack-nextjs`):
    - Generate a starter repo:
      ```bash
-     pstack new-pack my-pstack-pack
+     ptechstack new-pack my-ptechstack-pack
      ```
    - Or fork [`examples/community-pack-template/`](examples/community-pack-template/).
    - Push to GitHub and open a PR adding your repo to [`COMMUNITY_PACKS.md`](COMMUNITY_PACKS.md)!
 2. **Add or improve Core Skills & Workflows** under `registry/`.
-3. **Improve Adapters** (`crates/pstack-adapters`) for Claude Code, Gemini CLI, Codex, ChatGPT Web, or propose a new adapter.
-4. **Harden Core Engine & Policy Enforcement** (`crates/pstack-core`, `crates/pstack-workflow`, `crates/pstack-policy`).
+3. **Improve Adapters** (`crates/ptechstack-adapters`) for Claude Code, Gemini CLI, Codex, ChatGPT Web, or propose a new adapter.
+4. **Harden Core Engine & Policy Enforcement** (`crates/ptechstack-core`, `crates/ptechstack-workflow`, `crates/ptechstack-policy`).
 
 ## Pull Request Checklist
 

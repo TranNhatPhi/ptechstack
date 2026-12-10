@@ -19,24 +19,24 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            artifact: pstack-linux-x86_64
+            artifact: ptechstack-linux-x86_64
             ext: tar.gz
-            bin: pstack
+            bin: ptechstack
           - os: macos-latest
             target: aarch64-apple-darwin
-            artifact: pstack-macos-arm64
+            artifact: ptechstack-macos-arm64
             ext: tar.gz
-            bin: pstack
+            bin: ptechstack
           - os: macos-latest
             target: x86_64-apple-darwin
-            artifact: pstack-macos-x86_64
+            artifact: ptechstack-macos-x86_64
             ext: tar.gz
-            bin: pstack
+            bin: ptechstack
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            artifact: pstack-windows-x86_64
+            artifact: ptechstack-windows-x86_64
             ext: zip
-            bin: pstack.exe
+            bin: ptechstack.exe
 
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +50,7 @@ jobs:
           key: ${{ matrix.target }}
 
       - name: Build release binary
-        run: cargo build --release -p pstack-cli --target ${{ matrix.target }}
+        run: cargo build --release -p ptechstack-cli --target ${{ matrix.target }}
 
       - name: Package Unix archive
         if: runner.os != 'Windows'
@@ -88,12 +88,12 @@ jobs:
 
       - name: Generate SHA-256 checksums
         working-directory: artifacts
-        run: sha256sum pstack-* > checksums.txt
+        run: sha256sum ptechstack-* > checksums.txt
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
-            artifacts/pstack-*
+            artifacts/ptechstack-*
             artifacts/checksums.txt

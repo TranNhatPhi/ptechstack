@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency conformance validator for Universal Pstack.
+ * Zero-dependency conformance validator for Ptechstack.
  * Verifies:
  *  1. JSON Schemas in packages/* are valid JSON.
  *  2. Built-in registry/ and every example pack under examples/* have valid SKILL.md frontmatter,
@@ -147,20 +147,20 @@ function validateRegistryDir(relDir, expectPackManifest = false) {
     }
   }
 
-  const packFile = path.join(dir, "pstack-pack.yaml");
+  const packFile = path.join(dir, "ptechstack-pack.yaml");
   if (expectPackManifest) {
-    assert(fs.existsSync(packFile), relDir, "Missing pstack-pack.yaml manifest");
+    assert(fs.existsSync(packFile), relDir, "Missing ptechstack-pack.yaml manifest");
     if (fs.existsSync(packFile)) {
       const parsed = parseSimpleYamlListFields(fs.readFileSync(packFile, "utf8"));
-      assert(isKebabCase(parsed.top.id || ""), `${relDir}/pstack-pack.yaml`, "Pack id must be kebab-case");
+      assert(isKebabCase(parsed.top.id || ""), `${relDir}/ptechstack-pack.yaml`, "Pack id must be kebab-case");
       for (const sk of parsed.listSections.skills || []) {
-        assert(skillNames.has(sk), `${relDir}/pstack-pack.yaml`, `Listed skill '${sk}' not found`);
+        assert(skillNames.has(sk), `${relDir}/ptechstack-pack.yaml`, `Listed skill '${sk}' not found`);
       }
       for (const wf of parsed.listSections.workflows || []) {
-        assert(workflowIds.has(wf), `${relDir}/pstack-pack.yaml`, `Listed workflow '${wf}' not found`);
+        assert(workflowIds.has(wf), `${relDir}/ptechstack-pack.yaml`, `Listed workflow '${wf}' not found`);
       }
       for (const pol of parsed.listSections.policies || []) {
-        assert(policyIds.has(pol), `${relDir}/pstack-pack.yaml`, `Listed policy '${pol}' not found`);
+        assert(policyIds.has(pol), `${relDir}/ptechstack-pack.yaml`, `Listed policy '${pol}' not found`);
       }
     }
   }
@@ -182,10 +182,10 @@ for (const file of [
 // 2. Validate built-in registry and example community packs
 validateRegistryDir("registry", false);
 validateRegistryDir("examples/community-pack-template", true);
-validateRegistryDir("examples/pstack-claude-pack", true);
+validateRegistryDir("examples/ptechstack-claude-pack", true);
 
 // 2b. Verify standalone GitHub pack readiness (LICENSE + CI validator)
-for (const packDir of ["examples/community-pack-template", "examples/pstack-claude-pack"]) {
+for (const packDir of ["examples/community-pack-template", "examples/ptechstack-claude-pack"]) {
   assert(
     fs.existsSync(path.join(root, packDir, "LICENSE")),
     `${packDir}/LICENSE`,

@@ -1,6 +1,6 @@
 id: default-safety
 version: 1.0.0
-description: Baseline security and operational guardrails enforced by Pstack Policy Engine across all providers.
+description: Baseline security and operational guardrails enforced by Ptechstack Policy Engine across all providers.
 
 rules:
   forbid_secrets_in_project_files: true

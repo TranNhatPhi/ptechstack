@@ -1,26 +1,30 @@
 $ErrorActionPreference = "Stop"
 
-$Repo = if ($env:PSTACK_REPO) { $env:PSTACK_REPO } else { "TranNhatPhi/universal-pstack" }
-$InstallDir = if ($env:PSTACK_INSTALL_DIR) { $env:PSTACK_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "UniversalPstack\bin" }
-$Artifact = "pstack-windows-x86_64.zip"
+$Repo = if ($env:PTECHSTACK_REPO) { $env:PTECHSTACK_REPO } else { "TranNhatPhi/ptechstack" }
+$InstallDir = if ($env:PTECHSTACK_INSTALL_DIR) { $env:PTECHSTACK_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "Ptechstack\bin" }
+$Artifact = "ptechstack-windows-x86_64.zip"
 
-$Version = $env:PSTACK_VERSION
+$Version = $env:PTECHSTACK_VERSION
 if (-not $Version) {
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "universal-pstack-installer" }
-    $Version = $release.tag_name
+    try {
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "ptechstack-installer" }
+        $Version = $release.tag_name
+    } catch {
+        throw "No published GitHub Release found yet for $Repo. Wait for the Release workflow to finish at https://github.com/$Repo/actions or build from source with Cargo."
+    }
 }
 
 if (-not $Version) {
-    throw "Could not determine latest release tag for $Repo. Ensure a release (e.g. v0.1.0) is published."
+    throw "Could not determine latest release tag for $Repo. Ensure a release (e.g. v0.3.0) is published."
 }
 
 $BaseUrl = "https://github.com/$Repo/releases/download/$Version"
-$TempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("pstack-install-" + [System.Guid]::NewGuid().ToString("N"))
+$TempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("ptechstack-install-" + [System.Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $TempDir | Out-Null
 
 try {
     $ZipPath = Join-Path $TempDir $Artifact
-    Write-Host "Downloading Universal Pstack $Version ($Artifact)..."
+    Write-Host "Downloading Ptechstack $Version ($Artifact)..."
     Invoke-WebRequest -Uri "$BaseUrl/$Artifact" -OutFile $ZipPath
 
     try {
@@ -43,7 +47,7 @@ try {
     Expand-Archive -Path $ZipPath -DestinationPath $ExtractDir -Force
 
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-    Copy-Item -Path (Join-Path $ExtractDir "pstack.exe") -Destination (Join-Path $InstallDir "pstack.exe") -Force
+    Copy-Item -Path (Join-Path $ExtractDir "ptechstack.exe") -Destination (Join-Path $InstallDir "ptechstack.exe") -Force
 
     $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
     if ($UserPath -notlike "*$InstallDir*") {
@@ -54,8 +58,8 @@ try {
     }
 
     Write-Host ""
-    Write-Host "Installed pstack.exe to $InstallDir\pstack.exe" -ForegroundColor Green
-    Write-Host "Next: pstack init; pstack install github:$Repo --subdir registry; pstack sync"
+    Write-Host "Installed ptechstack.exe to $InstallDir\ptechstack.exe" -ForegroundColor Green
+    Write-Host "Next: ptechstack init; ptechstack install github:$Repo --subdir registry; ptechstack sync --compact; ptechstack budget"
 } finally {
     Remove-Item -Recurse -Force $TempDir -ErrorAction SilentlyContinue
 }

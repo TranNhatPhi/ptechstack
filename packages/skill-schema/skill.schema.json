@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://universal-pstack.dev/schemas/skill.v1.json",
-  "title": "Universal Pstack Skill Frontmatter",
+  "$id": "https://ptechstack.dev/schemas/skill.v1.json",
+  "title": "Ptechstack Skill Frontmatter",
   "description": "Metadata schema for SKILL.md YAML frontmatter in the Universal Skill Format.",
   "type": "object",
   "required": ["name", "description"],

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://universal-pstack.dev/schemas/workflow.v1.json",
-  "title": "Universal Pstack Workflow Definition",
+  "$id": "https://ptechstack.dev/schemas/workflow.v1.json",
+  "title": "Ptechstack Workflow Definition",
   "type": "object",
   "required": ["id", "version", "steps", "completion"],
   "additionalProperties": false,

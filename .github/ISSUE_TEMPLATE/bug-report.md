@@ -1,12 +1,12 @@
 ---
 name: Bug Report
-about: Report a bug in pstack CLI, workflow engine, policy engine, or an adapter
+about: Report a bug in ptechstack CLI, workflow engine, policy engine, or an adapter
 labels: bug
 ---
 
 ## Environment
 - OS:
-- `pstack --version`:
+- `ptechstack --version`:
 - Target adapter(s): (Claude Code / Gemini CLI / Codex / ChatGPT Web)
 
 ## Steps to Reproduce

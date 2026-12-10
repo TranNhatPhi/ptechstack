@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" width="1120" height="520" role="img" aria-label="Universal Pstack Architecture and Sync Flow">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" width="1120" height="520" role="img" aria-label="Ptechstack Architecture and Sync Flow">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#0b1120"/>
@@ -38,23 +38,23 @@
 
   <!-- Header -->
   <text x="36" y="42" class="title">1. One Source of Truth → Native Multi-AI Sync Architecture</text>
-  <text x="36" y="64" class="subtitle">Author skills, workflows, and policies once; compile natively to Claude Code, Gemini CLI, Codex, and ChatGPT Web via pstack sync</text>
+  <text x="36" y="64" class="subtitle">Author skills, workflows, and policies once; compile natively to Claude Code, Gemini CLI, Codex, and ChatGPT Web via ptechstack sync</text>
 
   <!-- Column 1: One Source of Truth -->
   <text x="36" y="104" class="sec-label">ONE SOURCE OF TRUTH</text>
 
   <rect x="36" y="118" width="270" height="148" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
-  <text x="54" y="144" class="card-title">Project Registry (.pstack/registry)</text>
+  <text x="54" y="144" class="card-title">Project Registry (.ptechstack/registry)</text>
   <text x="54" y="170" class="mono card-text">• skills/*/SKILL.md</text>
   <text x="54" y="192" class="mono card-text">• workflows/*.yaml</text>
   <text x="54" y="214" class="mono card-text">• policies/*.yaml</text>
-  <text x="54" y="236" class="mono card-text">• pstack.yaml (project rules)</text>
+  <text x="54" y="236" class="mono card-text">• ptechstack.yaml (project rules)</text>
   <text x="54" y="255" class="card-muted">Provider-agnostic Markdown &amp; YAML</text>
 
   <rect x="36" y="286" width="270" height="140" rx="12" fill="#1e293b" stroke="#0e7490" stroke-width="1.5"/>
   <text x="54" y="312" class="card-title">Community GitHub Packs</text>
-  <text x="54" y="336" class="mono card-text" fill="#67e8f9">pstack install github:owner/pack</text>
-  <text x="54" y="362" class="card-text">• pstack-claude-pack</text>
+  <text x="54" y="336" class="mono card-text" fill="#67e8f9">ptechstack install github:owner/pack</text>
+  <text x="54" y="362" class="card-text">• ptechstack-claude-pack</text>
   <text x="54" y="382" class="card-text">• Team private libraries</text>
   <text x="54" y="406" class="card-muted">Auto-validated before registration</text>
 
@@ -63,27 +63,27 @@
   <path d="M 306 356 C 344 356, 344 295, 382 295" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
 
   <!-- Column 2: Rust Core Engine -->
-  <text x="386" y="104" class="sec-label">UNIVERSAL PSTACK CORE (RUST CLI)</text>
+  <text x="386" y="104" class="sec-label">PTECHSTACK CORE (RUST CLI)</text>
 
   <rect x="386" y="118" width="296" height="308" rx="14" fill="url(#coreGrad)" stroke="#6366f1" stroke-width="2"/>
   <rect x="404" y="136" width="260" height="36" rx="8" fill="#4338ca"/>
-  <text x="534" y="159" text-anchor="middle" class="mono" fill="#ffffff" font-size="13" font-weight="700">$ pstack validate &amp;&amp; pstack sync</text>
+  <text x="534" y="159" text-anchor="middle" class="mono" fill="#ffffff" font-size="13" font-weight="700">$ ptechstack validate &amp;&amp; ptechstack sync</text>
 
   <!-- Core Modules -->
   <rect x="404" y="186" width="260" height="44" rx="8" fill="#0f172a" stroke="#4f46e5" stroke-width="1"/>
-  <text x="418" y="205" class="card-title" font-size="13">pstack-registry</text>
+  <text x="418" y="205" class="card-title" font-size="13">ptechstack-registry</text>
   <text x="418" y="222" class="card-muted">Merge layers, parse SKILL.md &amp; validate</text>
 
   <rect x="404" y="240" width="260" height="44" rx="8" fill="#0f172a" stroke="#4f46e5" stroke-width="1"/>
-  <text x="418" y="259" class="card-title" font-size="13">pstack-policy</text>
+  <text x="418" y="259" class="card-title" font-size="13">ptechstack-policy</text>
   <text x="418" y="276" class="card-muted">Read-only guards, protected paths, deny rules</text>
 
   <rect x="404" y="294" width="260" height="44" rx="8" fill="#0f172a" stroke="#4f46e5" stroke-width="1"/>
-  <text x="418" y="313" class="card-title" font-size="13">pstack-workflow</text>
+  <text x="418" y="313" class="card-title" font-size="13">ptechstack-workflow</text>
   <text x="418" y="330" class="card-muted">State machine, Coordinator &amp; Git worktrees</text>
 
   <rect x="404" y="348" width="260" height="60" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="1.2"/>
-  <text x="418" y="368" class="card-title" font-size="13">pstack-adapters</text>
+  <text x="418" y="368" class="card-title" font-size="13">ptechstack-adapters</text>
   <text x="418" y="386" class="card-muted">Compiles to LocalAgentAdapter &amp;</text>
   <text x="418" y="400" class="card-muted">RemoteAssistantAdapter native targets</text>
 
@@ -125,12 +125,12 @@
   <rect x="954" y="384" width="118" height="20" rx="10" fill="#581c87"/>
   <text x="1013" y="398" text-anchor="middle" class="pill-text" fill="#e9d5ff">Remote Assistant</text>
   <text x="780" y="399" class="card-title">ChatGPT Web</text>
-  <text x="780" y="420" class="mono card-muted">.pstack/chatgpt/PROJECT_INSTRUCTIONS.md</text>
+  <text x="780" y="420" class="mono card-muted">.ptechstack/chatgpt/PROJECT_INSTRUCTIONS.md</text>
   <text x="780" y="436" class="mono card-muted">SKILL_PACK.md · TASK_PACKET · mcp-manifest.json</text>
 
   <!-- Footer bar -->
   <rect x="36" y="466" width="1048" height="34" rx="8" fill="#0f172a" stroke="#1e293b"/>
   <text x="560" y="487" text-anchor="middle" class="card-muted">
-    Zero vendor lock-in: edit any skill or policy once in .pstack/registry → run pstack sync → all 4 AI tools stay in full parity.
+    Zero vendor lock-in: edit any skill or policy once in .ptechstack/registry → run ptechstack sync → all 4 AI tools stay in full parity.
   </text>
 </svg>

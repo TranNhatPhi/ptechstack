@@ -1,12 +1,12 @@
 use anyhow::{anyhow, bail, Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
-use pstack_adapters::{adapter_for, SyncOptions};
-use pstack_core::{
+use ptechstack_adapters::{adapter_for, SyncOptions};
+use ptechstack_core::{
     AdapterTarget, ProjectConfig, RegistrySource, RegistrySourceKind, ReviewVerdict, TaskContract,
     TaskRun, TaskState, WorkflowTier,
 };
-use pstack_registry::{Registry, ValidationSeverity, Validator};
-use pstack_workflow::{
+use ptechstack_registry::{Registry, ValidationSeverity, Validator};
+use ptechstack_workflow::{
     BudgetAnalyzer, ContextPacker, Coordinator, EvidenceVerifier, TaskStore, WorkflowEngine,
     WorktreeManager,
 };
@@ -17,9 +17,9 @@ use walkdir::WalkDir;
 
 #[derive(Parser)]
 #[command(
-    name = "pstack",
+    name = "ptechstack",
     version,
-    about = "Universal Pstack — Multi-AI Engineering Workflow CLI (Claude Code, Gemini CLI, Codex, ChatGPT Web)"
+    about = "Ptechstack — Multi-AI Engineering Workflow CLI (Claude Code, Gemini CLI, Codex, ChatGPT Web)"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -99,18 +99,18 @@ impl From<TierArg> for WorkflowTier {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Initialize Universal Pstack in the current project (creates pstack.yaml and .pstack/registry)
+    /// Initialize Ptechstack in the current project (creates ptechstack.yaml and .ptechstack/registry)
     Init {
         #[arg(long, default_value = ".")]
         path: PathBuf,
         #[arg(long)]
         name: Option<String>,
-        /// Optional path to a starter registry directory to seed .pstack/registry
+        /// Optional path to a starter registry directory to seed .ptechstack/registry
         #[arg(long)]
         from_registry: Option<PathBuf>,
     },
 
-    /// Install a community or private Pstack skill pack from GitHub (github:owner/repo), git URL, or local path
+    /// Install a community or private Ptechstack skill pack from GitHub (github:owner/repo), git URL, or local path
     Install {
         /// Pack source: github:owner/repo[@ref], https://github.com/owner/repo.git, or ./local-pack
         source: String,
@@ -125,7 +125,7 @@ enum Commands {
     Sync {
         #[arg(long, default_value = ".")]
         path: PathBuf,
-        /// Optional subset of adapters to sync (defaults to adapters listed in pstack.yaml)
+        /// Optional subset of adapters to sync (defaults to adapters listed in ptechstack.yaml)
         #[arg(long, value_enum)]
         target: Vec<TargetArg>,
         /// Emit compact Progressive Disclosure root files (default, minimizes always-on token burn)
@@ -191,9 +191,9 @@ enum Commands {
         action: WorktreeAction,
     },
 
-    /// Scaffold a standalone GitHub-ready community Pstack library pack (pstack-pack.yaml + skills + CI)
+    /// Scaffold a standalone GitHub-ready community Ptechstack library pack (ptechstack-pack.yaml + skills + CI)
     NewPack {
-        /// Kebab-case pack name (e.g. pstack-claude-extras or pstack-rust)
+        /// Kebab-case pack name (e.g. ptechstack-claude-extras or ptechstack-rust)
         name: String,
         #[arg(long, default_value = ".")]
         output_dir: PathBuf,
@@ -208,7 +208,7 @@ enum Commands {
 
 #[derive(Subcommand)]
 enum TaskAction {
-    /// Create a new Task Contract in .pstack/runs/<id>.json
+    /// Create a new Task Contract in .ptechstack/runs/<id>.json
     Create {
         #[arg(long)]
         id: String,
@@ -241,7 +241,7 @@ enum TaskAction {
         /// Provider (defaults to Coordinator's recommended provider for the role)
         #[arg(long)]
         provider: Option<String>,
-        /// Also provision an isolated Git worktree on branch pstack/<id>/<role>
+        /// Also provision an isolated Git worktree on branch ptechstack/<id>/<role>
         #[arg(long)]
         isolate: bool,
         /// Override independent reviewer check (same provider as developer)
@@ -269,7 +269,7 @@ enum TaskAction {
         path: PathBuf,
     },
 
-    /// Inspect a single task or list all tasks under .pstack/runs/
+    /// Inspect a single task or list all tasks under .ptechstack/runs/
     Status {
         #[arg(long)]
         id: Option<String>,
@@ -507,7 +507,7 @@ fn cmd_task(action: TaskAction) -> Result<()> {
                 .unwrap_or("feature-development");
             let workflow = registry.workflows.get(wf_id).ok_or_else(|| {
                 anyhow!(
-                    "Workflow '{}' not found in registry. Run `pstack list` or install the core registry.",
+                    "Workflow '{}' not found in registry. Run `ptechstack list` or install the core registry.",
                     wf_id
                 )
             })?;
@@ -559,12 +559,12 @@ fn cmd_task(action: TaskAction) -> Result<()> {
                         ev.review_verdict,
                         ev.checks.len()
                     ),
-                    None => println!("Evidence: none recorded yet (run `pstack verify`)"),
+                    None => println!("Evidence: none recorded yet (run `ptechstack verify`)"),
                 }
             } else {
                 let runs = store.list()?;
                 if runs.is_empty() {
-                    println!("No tasks found in .pstack/runs/. Create one with `pstack task create`.");
+                    println!("No tasks found in .ptechstack/runs/. Create one with `ptechstack task create`.");
                 } else {
                     for run in runs {
                         println!(
@@ -642,7 +642,7 @@ fn cmd_init(root: &Path, name: Option<String>, from_registry: Option<PathBuf>) -
         ..ProjectConfig::default()
     };
 
-    let config_path = root.join("pstack.yaml");
+    let config_path = root.join("ptechstack.yaml");
     if !config_path.exists() {
         let yaml = serde_yaml::to_string(&config)?;
         fs::write(&config_path, yaml)?;
@@ -662,7 +662,7 @@ fn cmd_init(root: &Path, name: Option<String>, from_registry: Option<PathBuf>) -
     }
 
     println!(
-        "Universal Pstack initialized! Next: run `pstack install github:<owner>/<pack>` or `pstack sync`."
+        "Ptechstack initialized! Next: run `ptechstack install github:<owner>/<pack>` or `ptechstack sync`."
     );
     Ok(())
 }
@@ -676,7 +676,7 @@ fn cmd_install(root: &Path, source: &str, subdir: Option<String>) -> Result<()> 
     let git_url = parsed.git_url;
     let git_ref = parsed.git_ref;
 
-    let packs_dir = root.join(".pstack").join("packs");
+    let packs_dir = root.join(".ptechstack").join("packs");
     fs::create_dir_all(&packs_dir)?;
     let dest = packs_dir.join(&pack_name);
 
@@ -741,11 +741,11 @@ fn cmd_install(root: &Path, source: &str, subdir: Option<String>) -> Result<()> 
         subdir,
     });
 
-    let config_path = root.join("pstack.yaml");
+    let config_path = root.join("ptechstack.yaml");
     fs::write(&config_path, serde_yaml::to_string(&config)?)?;
 
     println!(
-        "Installed pack '{}' ({} skills, {} workflows, {} policies). Run `pstack sync` to compile to AI adapters.",
+        "Installed pack '{}' ({} skills, {} workflows, {} policies). Run `ptechstack sync` to compile to AI adapters.",
         pack_name,
         pack_registry.skills.len(),
         pack_registry.workflows.len(),
@@ -802,12 +802,12 @@ fn cmd_budget(root: &Path, max_always_on: usize, as_json: bool) -> Result<()> {
         return Ok(());
     }
 
-    println!("Universal Pstack — Token Budget Report");
+    println!("Ptechstack — Token Budget Report");
     println!("======================================");
     println!("Always-on threshold: {} tokens/turn", report.max_always_on_tokens);
 
     if report.always_on_files.is_empty() {
-        println!("Always-on rule files: none found (run `pstack sync` first)");
+        println!("Always-on rule files: none found (run `ptechstack sync` first)");
     } else {
         println!("\nAlways-on rule files (loaded every turn):");
         for f in &report.always_on_files {
@@ -830,7 +830,7 @@ fn cmd_budget(root: &Path, max_always_on: usize, as_json: bool) -> Result<()> {
         report.monolithic_baseline_tokens
     );
     println!(
-        "Universal Pstack always-on average:                 ~{} tokens/turn",
+        "Ptechstack always-on average:                 ~{} tokens/turn",
         report.average_always_on_tokens
     );
     println!(
@@ -918,7 +918,7 @@ fn cmd_verify(
     };
 
     let report = EvidenceVerifier::run_checks(task_id, root, &parsed_cmds, verdict)?;
-    let evidence_dir = root.join(".pstack").join("evidence");
+    let evidence_dir = root.join(".ptechstack").join("evidence");
     fs::create_dir_all(&evidence_dir)?;
     let out_file = evidence_dir.join(format!("{task_id}.json"));
     fs::write(&out_file, serde_json::to_string_pretty(&report)?)?;
@@ -947,7 +947,7 @@ fn cmd_new_pack(name: &str, output_dir: &Path) -> Result<()> {
         r#"id: {name}
 name: {name}
 version: 0.1.0
-description: Custom Universal Pstack community library pack ({name})
+description: Custom Ptechstack community library pack ({name})
 author: your-github-handle
 license: MIT
 category: general
@@ -964,12 +964,12 @@ policies:
   - pack-safety
 "#
     );
-    fs::write(pack_dir.join("pstack-pack.yaml"), manifest)?;
+    fs::write(pack_dir.join("ptechstack-pack.yaml"), manifest)?;
 
     let skill_md = r#"---
 name: example-skill
 version: 0.1.0
-description: Starter skill included in your custom Universal Pstack library pack.
+description: Starter skill included in your custom Ptechstack library pack.
 category: implementation
 read_only: false
 tags:
@@ -1017,7 +1017,7 @@ completion:
 
     let policy_yaml = r#"id: pack-safety
 version: 0.1.0
-description: Baseline guardrails bundled with this custom Pstack pack.
+description: Baseline guardrails bundled with this custom Ptechstack pack.
 rules:
   forbid_secrets_in_project_files: true
   require_read_only_for_reviewers: true
@@ -1037,13 +1037,13 @@ denied_command_patterns:
     let readme = format!(
         r#"# {name}
 
-A community library pack for **[Universal Pstack](https://github.com/TranNhatPhi/universal-pstack)** — compatible with Claude Code, Gemini CLI, Codex, and ChatGPT Web.
+A community library pack for **[Ptechstack](https://github.com/TranNhatPhi/ptechstack)** — compatible with Claude Code, Gemini CLI, Codex, and ChatGPT Web.
 
 ## Install
 
 ```bash
-pstack install github:<your-org>/{name}
-pstack sync
+ptechstack install github:<your-org>/{name}
+ptechstack sync
 ```
 
 ## Included Contents
@@ -1056,7 +1056,7 @@ pstack sync
     fs::write(pack_dir.join("README.md"), readme)?;
 
     println!(
-        "Created custom Pstack library pack at {}.\nPush it to GitHub and anyone can install it via: pstack install github:<you>/{}",
+        "Created custom Ptechstack library pack at {}.\nPush it to GitHub and anyone can install it via: ptechstack install github:<you>/{}",
         pack_dir.display(),
         name
     );
@@ -1097,7 +1097,7 @@ fn cmd_list(root: &Path) -> Result<()> {
 }
 
 fn load_or_default_config(root: &Path) -> Result<ProjectConfig> {
-    let config_path = root.join("pstack.yaml");
+    let config_path = root.join("ptechstack.yaml");
     if config_path.is_file() {
         let raw = fs::read_to_string(&config_path)?;
         let cfg: ProjectConfig = serde_yaml::from_str(&raw)?;
@@ -1112,7 +1112,7 @@ fn load_merged_registry(root: &Path, config: &ProjectConfig) -> Result<Registry>
 
     // 1. Load installed community/private packs first
     for pack in &config.installed_packs {
-        let pack_root = root.join(".pstack").join("packs").join(&pack.name);
+        let pack_root = root.join(".ptechstack").join("packs").join(&pack.name);
         let effective = match &pack.subdir {
             Some(sub) => pack_root.join(sub),
             None => pack_root,

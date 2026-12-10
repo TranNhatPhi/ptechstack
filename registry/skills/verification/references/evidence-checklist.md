@@ -4,4 +4,4 @@
 - [ ] Automated test suite exited with code 0 after final edit
 - [ ] Static analysis / linter exited with code 0
 - [ ] Independent review verdict recorded as `approved`
-- [ ] Evidence JSON report written under `.pstack/evidence/`
+- [ ] Evidence JSON report written under `.ptechstack/evidence/`

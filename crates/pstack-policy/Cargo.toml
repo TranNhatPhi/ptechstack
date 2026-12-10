@@ -1,9 +1,0 @@
-[package]
-name = "pstack-policy"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-
-[dependencies]
-pstack-core = { workspace = true }
-thiserror = { workspace = true }
