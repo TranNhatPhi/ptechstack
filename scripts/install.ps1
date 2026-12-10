@@ -7,10 +7,27 @@ $Artifact = "ptechstack-windows-x86_64.zip"
 $Version = $env:PTECHSTACK_VERSION
 if (-not $Version) {
     try {
+        # Prefer redirect lookup on github.com to avoid api.github.com 60 req/hr unauthenticated rate limits.
+        $resp = Invoke-WebRequest -Uri "https://github.com/$Repo/releases/latest" -MaximumRedirection 0 -ErrorAction SilentlyContinue
+        $loc = $resp.Headers.Location
+        if ($loc -and $loc -match '/tag/([^/\s]+)$') {
+            $Version = $Matches[1]
+        }
+    } catch {
+        if ($_.Exception.Response -and $_.Exception.Response.Headers) {
+            $loc = $_.Exception.Response.Headers["Location"]
+            if ($loc -and $loc -match '/tag/([^/\s]+)$') {
+                $Version = $Matches[1]
+            }
+        }
+    }
+}
+if (-not $Version) {
+    try {
         $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "ptechstack-installer" }
         $Version = $release.tag_name
     } catch {
-        throw "No published GitHub Release found yet for $Repo. Wait for the Release workflow to finish at https://github.com/$Repo/actions or build from source with Cargo."
+        throw "Could not resolve latest GitHub Release for $Repo ($($_.Exception.Message)). You can pin a version directly: `$env:PTECHSTACK_VERSION='v0.6.0'; irm https://raw.githubusercontent.com/$Repo/main/scripts/install.ps1 | iex"
     }
 }
 

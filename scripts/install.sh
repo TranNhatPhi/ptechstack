@@ -29,6 +29,12 @@ esac
 
 VERSION="${PTECHSTACK_VERSION:-}"
 if [ -z "$VERSION" ]; then
+  LATEST_URL="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" 2>/dev/null || true)"
+  case "$LATEST_URL" in
+    */tag/*) VERSION="${LATEST_URL##*/tag/}" ;;
+  esac
+fi
+if [ -z "$VERSION" ]; then
   VERSION="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)"
 fi
 
