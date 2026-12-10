@@ -1,5 +1,9 @@
 # Universal Pstack
 
+[![CI](https://github.com/TranNhatPhi/universal-pstack/actions/workflows/ci.yml/badge.svg)](https://github.com/TranNhatPhi/universal-pstack/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/TranNhatPhi/universal-pstack)](https://github.com/TranNhatPhi/universal-pstack/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 > **Multi-AI Engineering Workflow Platform** — One source of truth for **Claude Code**, **Gemini CLI**, **Codex**, and **ChatGPT Web**.
 
 Universal Pstack is an open-source standard, Rust Core/CLI engine, and community library ecosystem that normalizes how AI agents investigate codebases, design architectures, write code with TDD, review changes independently, and verify results with objective evidence — without locking your team into a single AI provider.
@@ -28,18 +32,39 @@ Universal Pstack is an open-source standard, Rust Core/CLI engine, and community
 
 ## Quick Start
 
-### 1. Build the `pstack` CLI (requires Rust 1.80+)
+### 1. Install `pstack` CLI (1-line install, no Rust required)
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/TranNhatPhi/universal-pstack/main/scripts/install.ps1 | iex
+```
+
+**macOS & Linux:**
 
 ```bash
-cargo build --release -p pstack-cli
-# Binary available at ./target/release/pstack (or pstack.exe on Windows)
+curl -fsSL https://raw.githubusercontent.com/TranNhatPhi/universal-pstack/main/scripts/install.sh | bash
 ```
+
+<details>
+<summary>Or build from source (requires Rust 1.80+)</summary>
+
+```bash
+git clone https://github.com/TranNhatPhi/universal-pstack.git
+cd universal-pstack
+cargo build --release -p pstack-cli
+```
+
+</details>
 
 ### 2. Initialize Universal Pstack in your repository
 
 ```bash
-# Seed with the built-in 5 skills, 5 workflows, and baseline safety policy
-pstack init --from-registry ./registry
+# Initialize pstack.yaml in your project
+pstack init
+
+# Install the built-in 5 core skills, 5 workflows, and baseline safety policy directly from GitHub
+pstack install github:TranNhatPhi/universal-pstack --subdir registry
 
 # Compile to Claude Code, Gemini CLI, Codex, and ChatGPT Web at once
 pstack sync
