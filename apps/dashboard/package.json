@@ -1,0 +1,15 @@
+{
+  "name": "@ptechstack/dashboard",
+  "version": "0.5.0",
+  "description": "Zero-dependency Local-First Web Dashboard & REST API for Ptechstack (Workspace Overview, Task Monitor, Approval Gates, Skill Registry, Workflows, Token Budget).",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "node ./server.mjs --port 4173",
+    "start": "node ./server.mjs --port 4173",
+    "test": "node ./test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

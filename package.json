@@ -1,13 +1,15 @@
 {
   "name": "ptechstack",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
-  "description": "Ptechstack — Multi-AI Engineering Workflow Platform, MCP Server & Token Optimization Engine for Claude Code, Gemini CLI, Codex, and ChatGPT Web.",
+  "description": "Ptechstack — Multi-AI Engineering Workflow Platform, MCP Server, Web Dashboard & Token Optimization Engine for Claude Code, Gemini CLI, Codex, and ChatGPT Web.",
   "license": "MIT",
   "scripts": {
     "build:rust": "cargo build --workspace",
     "test:rust": "cargo test --workspace",
     "test:mcp": "node adapters/chatgpt/mcp-server/test.mjs",
+    "test:dashboard": "node apps/dashboard/test.mjs",
+    "dashboard": "node apps/dashboard/server.mjs --path . --port 4173",
     "validate:registry": "cargo run -p ptechstack-cli -- validate --registry ./registry",
     "typecheck": "pnpm -r --if-present typecheck"
   }

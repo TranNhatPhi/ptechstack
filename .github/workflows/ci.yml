@@ -21,6 +21,8 @@ jobs:
         run: node adapters/chatgpt/mcp-server/test.mjs
       - name: Verify GitHub Pages landing site & calculator
         run: node site/verify.mjs
+      - name: Run Local-First Web Dashboard API & UI tests
+        run: node apps/dashboard/test.mjs
 
   rust:
     name: Rust Build, Test & CLI Validate

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ptechstack Dashboard — Multi-AI Engineering Control Plane</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <span class="logo-dot"></span>
+      <span>Ptechstack</span>
+    </div>
+    <button class="nav-btn active" data-view="overview" type="button">Workspace Overview</button>
+    <button class="nav-btn" data-view="tasks" type="button">Task Monitor</button>
+    <button class="nav-btn" data-view="skills" type="button">Skill Registry</button>
+    <button class="nav-btn" data-view="workflows" type="button">Workflows</button>
+    <button class="nav-btn" data-view="budget" type="button">Token Budget</button>
+
+    <div class="sidebar-foot">
+      <div>Local-First Control Plane</div>
+      <div style="margin-top:4px;"><code id="workspace-name">loading...</code></div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div>
+        <h1 id="page-title">Workspace Overview</h1>
+        <p id="page-sub">Live Ptechstack telemetry across Claude Code, Gemini CLI, Codex, and ChatGPT Web</p>
+      </div>
+      <button class="btn btn-ghost" id="refresh-btn" type="button">↻ Refresh</button>
+    </div>
+
+    <!-- 1. Workspace Overview -->
+    <section class="view active" id="view-overview">
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-val green" id="kpi-savings">--%</div>
+          <div class="kpi-lbl">Always-On Token Savings</div>
+        </div>
+        <div class="card">
+          <div class="kpi-val" id="kpi-skills">0</div>
+          <div class="kpi-lbl">Active Universal Skills</div>
+        </div>
+        <div class="card">
+          <div class="kpi-val" id="kpi-tasks">0</div>
+          <div class="kpi-lbl">Tracked Tasks</div>
+        </div>
+        <div class="card">
+          <div class="kpi-val amber" id="kpi-approval">0</div>
+          <div class="kpi-lbl">Awaiting Human Approval</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>AI Adapter Parity Status</h2>
+          <table>
+            <thead><tr><th>Adapter</th><th>Category</th><th>Status</th></tr></thead>
+            <tbody id="adapters-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Coordinator Role Routing</h2>
+          <table>
+            <thead><tr><th>Role</th><th>Primary</th><th>Secondary</th><th>Boundary</th></tr></thead>
+            <tbody id="routing-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Task Execution Monitor -->
+    <section class="view" id="view-tasks">
+      <div class="card" style="margin-bottom:18px;">
+        <h2>Create New Task Contract</h2>
+        <form class="form-grid" id="create-task-form">
+          <input id="f-task-id" placeholder="TASK-001" required />
+          <input id="f-title" placeholder="Task title (e.g. Add rate limiter)" required />
+          <input id="f-objective" placeholder="Objective & scope" required />
+          <select id="f-tier">
+            <option value="quick">Tier: quick</option>
+            <option value="standard" selected>Tier: standard</option>
+            <option value="strict">Tier: strict</option>
+          </select>
+          <button class="btn" type="submit">+ Create Task</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Task Execution Monitor &amp; Approval Gates</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Task ID</th>
+              <th>Title &amp; Workflow</th>
+              <th>State</th>
+              <th>Plan Approval</th>
+              <th>Evidence</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tasks-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. Skill Registry -->
+    <section class="view" id="view-skills">
+      <div class="card">
+        <div style="display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+          <h2 style="margin:0;">Universal Skill Registry</h2>
+          <div style="display:flex; gap:8px;">
+            <input id="skill-search" placeholder="Filter skills..." />
+            <select id="skill-mode-filter">
+              <option value="all">All Modes</option>
+              <option value="ro">Read-Only (RO)</option>
+              <option value="rw">Read-Write (RW)</option>
+            </select>
+          </div>
+        </div>
+        <div class="skills-grid" id="skills-grid"></div>
+        <pre class="skill-viewer" id="skill-viewer" style="display:none;"></pre>
+      </div>
+    </section>
+
+    <!-- 4. Workflow Explorer -->
+    <section class="view" id="view-workflows">
+      <div id="workflows-list" style="display:grid; gap:16px;"></div>
+    </section>
+
+    <!-- 5. Token Budget & Analytics -->
+    <section class="view" id="view-budget">
+      <div class="card" style="margin-bottom:18px;">
+        <h2>Always-On Context vs. Monolithic Baseline</h2>
+        <div style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.86rem;">
+            <span>Monolithic Rules Baseline</span>
+            <strong id="b-mono" style="color:#fca5a5;">0 tokens/turn</strong>
+          </div>
+          <div class="bar-track"><div class="bar-red" style="width:100%;"></div></div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:0.86rem;">
+            <span>Ptechstack Progressive Disclosure Average</span>
+            <strong id="b-compact" style="color:#6ee7b7;">0 tokens/turn</strong>
+          </div>
+          <div class="bar-track"><div class="bar-green" id="b-compact-bar" style="width:12%;"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Lazy-Loaded Skill Assets Breakdown</h2>
+        <table>
+          <thead><tr><th>Asset Path</th><th>Bytes</th><th>Est. Tokens (Lazy)</th></tr></thead>
+          <tbody id="budget-assets-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
