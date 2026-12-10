@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" width="1120" height="520" role="img" aria-label="Universal Pstack Architecture and Sync Flow">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="coreGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#312e81"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="accentBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="50%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .title { fill: #f8fafc; font-size: 20px; font-weight: 700; }
+      .subtitle { fill: #94a3b8; font-size: 13px; }
+      .sec-label { fill: #38bdf8; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; }
+      .card-title { fill: #f1f5f9; font-size: 14px; font-weight: 700; }
+      .card-text { fill: #cbd5e1; font-size: 12px; }
+      .card-muted { fill: #94a3b8; font-size: 11px; }
+      .pill-text { fill: #e2e8f0; font-size: 11px; font-weight: 600; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1120" height="520" rx="16" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1120" height="4" rx="2" fill="url(#accentBar)"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">1. One Source of Truth → Native Multi-AI Sync Architecture</text>
+  <text x="36" y="64" class="subtitle">Author skills, workflows, and policies once; compile natively to Claude Code, Gemini CLI, Codex, and ChatGPT Web via pstack sync</text>
+
+  <!-- Column 1: One Source of Truth -->
+  <text x="36" y="104" class="sec-label">ONE SOURCE OF TRUTH</text>
+
+  <rect x="36" y="118" width="270" height="148" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <text x="54" y="144" class="card-title">Project Registry (.pstack/registry)</text>
+  <text x="54" y="170" class="mono card-text">• skills/*/SKILL.md</text>
+  <text x="54" y="192" class="mono card-text">• workflows/*.yaml</text>
+  <text x="54" y="214" class="mono card-text">• policies/*.yaml</text>
+  <text x="54" y="236" class="mono card-text">• pstack.yaml (project rules)</text>
+  <text x="54" y="255" class="card-muted">Provider-agnostic Markdown &amp; YAML</text>
+
+  <rect x="36" y="286" width="270" height="140" rx="12" fill="#1e293b" stroke="#0e7490" stroke-width="1.5"/>
+  <text x="54" y="312" class="card-title">Community GitHub Packs</text>
+  <text x="54" y="336" class="mono card-text" fill="#67e8f9">pstack install github:owner/pack</text>
+  <text x="54" y="362" class="card-text">• pstack-claude-pack</text>
+  <text x="54" y="382" class="card-text">• Team private libraries</text>
+  <text x="54" y="406" class="card-muted">Auto-validated before registration</text>
+
+  <!-- Arrows Col 1 -> Col 2 -->
+  <path d="M 306 192 C 344 192, 344 250, 382 250" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
+  <path d="M 306 356 C 344 356, 344 295, 382 295" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
+
+  <!-- Column 2: Rust Core Engine -->
+  <text x="386" y="104" class="sec-label">UNIVERSAL PSTACK CORE (RUST CLI)</text>
+
+  <rect x="386" y="118" width="296" height="308" rx="14" fill="url(#coreGrad)" stroke="#6366f1" stroke-width="2"/>
+  <rect x="404" y="136" width="260" height="36" rx="8" fill="#4338ca"/>
+  <text x="534" y="159" text-anchor="middle" class="mono" fill="#ffffff" font-size="13" font-weight="700">$ pstack validate &amp;&amp; pstack sync</text>
+
+  <!-- Core Modules -->
+  <rect x="404" y="186" width="260" height="44" rx="8" fill="#0f172a" stroke="#4f46e5" stroke-width="1"/>
+  <text x="418" y="205" class="card-title" font-size="13">pstack-registry</text>
+  <text x="418" y="222" class="card-muted">Merge layers, parse SKILL.md &amp; validate</text>
+
+  <rect x="404" y="240" width="260" height="44" rx="8" fill="#0f172a" stroke="#4f46e5" stroke-width="1"/>
+  <text x="418" y="259" class="card-title" font-size="13">pstack-policy</text>
+  <text x="418" y="276" class="card-muted">Read-only guards, protected paths, deny rules</text>
+
+  <rect x="404" y="294" width="260" height="44" rx="8" fill="#0f172a" stroke="#4f46e5" stroke-width="1"/>
+  <text x="418" y="313" class="card-title" font-size="13">pstack-workflow</text>
+  <text x="418" y="330" class="card-muted">State machine, Coordinator &amp; Git worktrees</text>
+
+  <rect x="404" y="348" width="260" height="60" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="1.2"/>
+  <text x="418" y="368" class="card-title" font-size="13">pstack-adapters</text>
+  <text x="418" y="386" class="card-muted">Compiles to LocalAgentAdapter &amp;</text>
+  <text x="418" y="400" class="card-muted">RemoteAssistantAdapter native targets</text>
+
+  <!-- Arrows Col 2 -> Col 3 -->
+  <path d="M 682 190 C 722 190, 722 152, 760 152" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+  <path d="M 682 250 C 722 250, 722 238, 760 238" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+  <path d="M 682 310 C 722 310, 722 324, 760 324" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+  <path d="M 682 370 C 722 370, 722 410, 760 410" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+
+  <!-- Column 3: 4 AI Adapters -->
+  <text x="764" y="104" class="sec-label">NATIVE AI ADAPTER OUTPUTS</text>
+
+  <!-- Claude Code -->
+  <rect x="764" y="116" width="320" height="72" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+  <rect x="974" y="126" width="98" height="20" rx="10" fill="#78350f"/>
+  <text x="1023" y="140" text-anchor="middle" class="pill-text" fill="#fde68a">Local Agent</text>
+  <text x="780" y="141" class="card-title">Claude Code</text>
+  <text x="780" y="162" class="mono card-muted">CLAUDE.md · .claude/skills/</text>
+  <text x="780" y="177" class="mono card-muted">.claude/agents/ · .claude/settings.json</text>
+
+  <!-- Gemini CLI -->
+  <rect x="764" y="202" width="320" height="72" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="974" y="212" width="98" height="20" rx="10" fill="#0c4a6e"/>
+  <text x="1023" y="226" text-anchor="middle" class="pill-text" fill="#bae6fd">Local Agent</text>
+  <text x="780" y="227" class="card-title">Gemini CLI</text>
+  <text x="780" y="248" class="mono card-muted">GEMINI.md · .gemini/skills/</text>
+  <text x="780" y="263" class="mono card-muted">.gemini/agents/ · .gemini/settings.json</text>
+
+  <!-- OpenAI Codex -->
+  <rect x="764" y="288" width="320" height="72" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+  <rect x="974" y="298" width="98" height="20" rx="10" fill="#064e3b"/>
+  <text x="1023" y="312" text-anchor="middle" class="pill-text" fill="#a7f3d0">Local Agent</text>
+  <text x="780" y="313" class="card-title">OpenAI Codex</text>
+  <text x="780" y="334" class="mono card-muted">AGENTS.md · .agents/skills/</text>
+  <text x="780" y="349" class="mono card-muted">.codex/config.toml</text>
+
+  <!-- ChatGPT Web -->
+  <rect x="764" y="374" width="320" height="76" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+  <rect x="954" y="384" width="118" height="20" rx="10" fill="#581c87"/>
+  <text x="1013" y="398" text-anchor="middle" class="pill-text" fill="#e9d5ff">Remote Assistant</text>
+  <text x="780" y="399" class="card-title">ChatGPT Web</text>
+  <text x="780" y="420" class="mono card-muted">.pstack/chatgpt/PROJECT_INSTRUCTIONS.md</text>
+  <text x="780" y="436" class="mono card-muted">SKILL_PACK.md · TASK_PACKET · mcp-manifest.json</text>
+
+  <!-- Footer bar -->
+  <rect x="36" y="466" width="1048" height="34" rx="8" fill="#0f172a" stroke="#1e293b"/>
+  <text x="560" y="487" text-anchor="middle" class="card-muted">
+    Zero vendor lock-in: edit any skill or policy once in .pstack/registry → run pstack sync → all 4 AI tools stay in full parity.
+  </text>
+</svg>

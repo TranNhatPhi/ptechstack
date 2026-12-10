@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/banner.jpg" alt="Universal Pstack — Multi-AI Engineering Workflow Platform" width="100%" />
+</p>
+
 # Universal Pstack
 
 [![CI](https://github.com/TranNhatPhi/universal-pstack/actions/workflows/ci.yml/badge.svg)](https://github.com/TranNhatPhi/universal-pstack/actions/workflows/ci.yml)
@@ -18,6 +22,12 @@ Universal Pstack is an open-source standard, Rust Core/CLI engine, and community
 4. **Community Library Ecosystem**: Anyone can create, publish, and install standalone GitHub packs (e.g., `pstack-claude-pack`, `pstack-rust`, `pstack-security`) with a single `pstack install github:<owner>/<repo>` command.
 
 ---
+
+## Architecture & Multi-AI Sync Flow
+
+<p align="center">
+  <img src="docs/images/architecture-flow.svg" alt="One Source of Truth to Native Multi-AI Sync Architecture" width="100%" />
+</p>
 
 ## Supported AI Adapters
 
@@ -82,6 +92,10 @@ pstack sync
 
 ### 4. Run Multi-Agent Tasks with Approval, Worktree Isolation & Evidence Gates (v0.2)
 
+<p align="center">
+  <img src="docs/images/task-lifecycle.svg" alt="Verifiable Multi-Agent Task Lifecycle and Verification Gate" width="100%" />
+</p>
+
 ```bash
 # 1. Create a Task Contract + provider-ready Task Packet (.pstack/runs/TASK-001-packet.md)
 pstack task create --id TASK-001 --title "Add video upload" --objective "Allow MP4 uploads" --workflow feature-development
@@ -109,6 +123,10 @@ pstack task status --id TASK-001
 
 ## Build & Publish Your Own Community Library (Like `pstack+claude`)
 
+<p align="center">
+  <img src="docs/images/community-pack-guide.svg" alt="Community Library Pack Ecosystem Guide" width="100%" />
+</p>
+
 Anyone can create a dedicated GitHub repository of skills, workflows, and policies for their favorite stack or AI tool:
 
 ```bash
@@ -127,7 +145,7 @@ See [`examples/community-pack-template/`](examples/community-pack-template/), [`
 ```text
 universal-pstack/
 ├── apps/
-│   └── cli/                          # pstack Rust CLI (init, install, sync, validate, verify, new-pack, list)
+│   └── cli/                          # pstack Rust CLI (init, install, sync, validate, verify, task, worktree, new-pack, list)
 ├── crates/
 │   ├── pstack-core/                  # Provider-agnostic domain models (Skill, Workflow, Policy, Pack, Task, Evidence)
 │   ├── pstack-policy/                # Hard policy engine (read-only enforcement, protected paths, denied commands)
@@ -145,7 +163,8 @@ universal-pstack/
 ├── tests/
 │   └── conformance/                  # Zero-dependency schema & registry conformance verifier
 └── docs/
-    └── architecture.md               # Locked architectural decisions & design blueprint
+    ├── architecture.md               # Locked architectural decisions & design blueprint
+    └── images/                       # Visual banner & SVG workflow architecture guides
 ```
 
 ---
