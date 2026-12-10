@@ -13,7 +13,6 @@ anyhow = { workspace = true }
 clap = { workspace = true }
 pstack-adapters = { workspace = true }
 pstack-core = { workspace = true }
-pstack-policy = { workspace = true }
 pstack-registry = { workspace = true }
 pstack-workflow = { workspace = true }
 serde_json = { workspace = true }

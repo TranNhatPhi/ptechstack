@@ -206,23 +206,6 @@ enum Commands {
     },
 }
 
-#[derive(Clone, Copy, ValueEnum)]
-enum TierArg {
-    Quick,
-    Standard,
-    Strict,
-}
-
-impl From<TierArg> for WorkflowTier {
-    fn from(value: TierArg) -> Self {
-        match value {
-            TierArg::Quick => WorkflowTier::Quick,
-            TierArg::Standard => WorkflowTier::Standard,
-            TierArg::Strict => WorkflowTier::Strict,
-        }
-    }
-}
-
 #[derive(Subcommand)]
 enum TaskAction {
     /// Create a new Task Contract in .pstack/runs/<id>.json
@@ -301,23 +284,6 @@ enum TaskAction {
         #[arg(long, default_value = ".")]
         path: PathBuf,
     },
-}
-
-#[derive(Clone, Copy, ValueEnum)]
-enum TierArg {
-    Quick,
-    Standard,
-    Strict,
-}
-
-impl From<TierArg> for WorkflowTier {
-    fn from(value: TierArg) -> Self {
-        match value {
-            TierArg::Quick => WorkflowTier::Quick,
-            TierArg::Standard => WorkflowTier::Standard,
-            TierArg::Strict => WorkflowTier::Strict,
-        }
-    }
 }
 
 #[derive(Subcommand)]
