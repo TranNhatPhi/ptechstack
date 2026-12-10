@@ -1,66 +1,51 @@
-# GitHub Growth & Launch Playbook — Ptechstack
+# GitHub Growth & Launch Playbook — Ptechstack (v0.8.0)
 
-A practical checklist to maximize developer discovery, community pack adoption, and GitHub stars for **Ptechstack**.
-
----
-
-## 1. Repository Polish Checklist (5 Minutes on GitHub UI)
-
-- [ ] **Social Preview Image**: Go to `Settings → General → Social preview → Edit` and upload `docs/images/banner.jpg` so every shared link on X, Reddit, LinkedIn, and Discord renders a crisp preview card.
-- [ ] **Repository Description**:
-  > `Stop burning AI tokens on bloated rules. One-source-of-truth Rust CLI & workflow platform for Claude Code, Gemini CLI, Codex & ChatGPT Web.`
-- [ ] **GitHub Topics** (add all):
-  `claude-code`, `gemini-cli`, `codex`, `chatgpt`, `agent-skills`, `mcp`, `token-optimization`, `ai-agents`, `multi-agent`, `rust`, `developer-tools`, `llm-workflow`
-- [ ] **Enable GitHub Discussions** (`Settings → Features → Discussions`) with categories: `Show & Tell (Community Packs)`, `Ideas`, `Q&A`.
-- [x] **Publish Real Binaries**: Tag `v0.3.0` published with Windows/macOS/Linux binaries + `checksums.txt`.
-- [x] **Publish 2 Companion Repos**:
-  - `TranNhatPhi/ptechstack-claude-pack` (real installable pack)
-  - `TranNhatPhi/ptechstack-pack-template` (Template repository enabled)
-- [ ] **Ready-to-post Launch Drafts**: See [`docs/launch-posts.md`](launch-posts.md) for copy-paste posts for Show HN, Reddit, X, Viblo/VN, and Awesome Lists.
+A practical, prioritized playbook to maximize developer discovery, community pack adoption, and GitHub stars for **Ptechstack**.
 
 ---
 
-## 2. Record a 20-Second Terminal Demo GIF (Highest Star-Conversion Asset)
+## 1. Completed Foundation Checklist
 
-Use [Charmbracelet VHS](https://github.com/charmbracelet/vhs) or ScreenToGif to capture:
-```bash
-ptechstack init
-ptechstack install github:TranNhatPhi/ptechstack --subdir registry
-ptechstack sync --compact
+- [x] **Social Preview Image**: `docs/images/banner.jpg` uploaded in GitHub Settings.
+- [x] **Website / Homepage**: Set to live interactive calculator `https://trannhatphi.github.io/ptechstack`.
+- [x] **12 GitHub Topics + Discussions Enabled**: `claude-code`, `gemini-cli`, `codex`, `chatgpt`, `agent-skills`, `mcp`, `token-optimization`, `ai-agents`, `multi-agent`, `rust`, `developer-tools`, `llm-workflow`.
+- [x] **Cross-Platform Releases (v0.3 → v0.8)**: Prebuilt Windows/macOS/Linux archives with SHA-256 checksums (`ptechstack` + `ptechstack-api`).
+- [x] **6-Repo Open-Source Ecosystem**: Core + 4 Official Packs (`claude`, `nextjs`, `python-ai`, `rust`) + 1 Template Repo (`ptechstack-pack-template`).
+- [x] **Live Distribution Channels**: Dev.to, Viblo, Glama submission, PR #3188 (`awesome-rust`), PR #483 (`awesome-ai-sdks`), PR #22454 (`awesome-mcp-servers`).
+
+---
+
+## 2. Highest-ROI Growth Actions for v0.8.0 (In Priority Order)
+
+### A. Publish the v0.8.0 Story Across Zero-Friction Channels (Today — 15 Minutes)
+1. **Dev.to** (`dev.to/trannhatphi`): Publish the v0.8.0 deep-dive from [`docs/launch-posts.md`](launch-posts.md) (tags: `rust`, `ai`, `opensource`, `devtools`).
+2. **Hashnode + daily.dev**: Cross-post the Dev.to article to Hashnode (with canonical URL) and submit `https://trannhatphi.github.io/ptechstack` or the Dev.to link to **daily.dev** (one of the highest star-converting developer feeds).
+3. **Viblo + VN Dev Groups (Facebook/LinkedIn)**: Publish the Vietnamese v0.8.0 update with the live calculator link and `ptechstack doctor --fix` 1-liner.
+4. **GitHub Discussions**: Pin the `Show and tell` welcome post from [`docs/launch-posts.md`](launch-posts.md) on `TranNhatPhi/ptechstack/discussions`.
+5. **X (Twitter) & LinkedIn**: Post the 4-part thread / LinkedIn summary attaching `docs/images/banner.jpg` and `docs/images/token-optimization.svg`.
+
+### B. Submit 3 More High-Star Awesome-List PRs (10 Minutes on GitHub Web)
+1. `hesreallyhim/awesome-claude-code` (massive Claude Code developer traffic)
+2. `e2b-dev/awesome-ai-agents` (CLA already signed from PR #483!)
+3. `appcypher/awesome-mcp-servers` (no Glama badge block)
+
+*(Exact copy-paste Markdown entries are in [`docs/launch-posts.md`](launch-posts.md) Section 6.)*
+
+### C. Follow Up on Existing PRs & Glama
+- Run `gh pr list --author @me --state open` or check GitHub Notifications to monitor:
+  - `rust-unofficial/awesome-rust#3188`
+  - `e2b-dev/awesome-ai-sdks#483`
+  - `punkpeye/awesome-mcp-servers#22454` (when Glama emails approval, add the live score badge at line 1551).
+
+### D. Record a 15-Second Terminal Demo GIF (Highest README Conversion Boost)
+Record with ScreenToGif or VHS and embed right below the hero banner in `README.md`:
+```powershell
+ptechstack doctor --fix
 ptechstack budget
+ptechstack eval
 ```
-Place the GIF right under the Hero Banner in `README.md` so visitors immediately see real token savings in 10 seconds.
 
----
-
-## 3. Launch Posts (Copy-Paste & Adapt)
-
-### Show HN / Reddit (`r/ClaudeAI`, `r/ChatGPTCoding`, `r/GeminiAI`, `r/vibecoding`, `r/rust`)
-
-**Title ideas:**
-- *Show HN: Ptechstack – Cut always-on AI token bloat and sync Agent Skills across Claude Code, Gemini CLI, Codex, and ChatGPT*
-- *I got tired of bloated CLAUDE.md files burning tokens and syncing 4 AI coding tools — so I built a Rust compiler for lazy-loaded Agent Skills*
-
-**Key technical points to lead with (developers love real engineering, not hype):**
-1. **The problem**: Monolithic `CLAUDE.md` / prompt packs load thousands of tokens of unused checklists on *every single turn*, lock you to one AI tool, and rely on "prompt-only safety".
-2. **How Ptechstack fixes it**:
-   - **Progressive Disclosure (`ptechstack sync --compact`)**: Root rule files become a lean trigger index (<800 tokens); full skills load lazily on demand.
-   - **`ptechstack budget`**: Quantifies always-on token footprint vs. monolithic baseline right in your terminal.
-   - **Adaptive tiers (`--tier quick | standard | strict`)**: No 6-step ceremony for a 5-line fix.
-   - **Hard Rust guardrails**: Policy Engine blocks read-only reviewers from writing files; Workflow Engine blocks `TESTING -> COMPLETED` without recorded evidence; Coordinator enforces independent cross-provider review + Git worktree isolation.
-   - **Open ecosystem**: Anyone can publish a GitHub library pack (`ptechstack new-pack`) and share it via `ptechstack install github:<owner>/<pack>`.
-
----
-
-## 4. Long-Term Passive Star Channels (Awesome Lists)
-
-Open clean, concise PRs adding Ptechstack to relevant curated GitHub lists:
-- `awesome-claude-code`
-- `awesome-mcp-servers`
-- `awesome-ai-coding` / `awesome-ai-agents`
-- `awesome-agent-skills`
-- `awesome-rust` (Developer Tools / CLI section)
-
-## 5. Community Pack Network Effect
-
-Publish 2–3 high-demand starter packs (`ptechstack-claude-pack`, `ptechstack-rust-pack`, `ptechstack-nextjs-pack`) and invite contributors to list their own packs in `COMMUNITY_PACKS.md` — every pack author naturally brings their team and followers back to Ptechstack.
+### E. Second Wave (After 7–14 Days of Normal Account Activity)
+Once Reddit and Hacker News accounts clear new-account anti-spam filters:
+- Submit **Show HN** on a Tuesday–Thursday morning (US Eastern 8:30–10:30 AM = 19:30–21:30 VN time).
+- Post technical write-ups to `r/rust`, `r/ClaudeAI`, and `r/ChatGPTCoding`.
