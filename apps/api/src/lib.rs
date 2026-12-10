@@ -1,14 +1,19 @@
 pub mod auth;
 pub mod db;
+pub mod workers;
 
 use crate::auth::{parse_role_str, role_to_str, AuthConfig, AuthIdentity};
 use crate::db::PostgresRepo;
+use crate::workers::{marketplace_catalog, WorkerJobStatus, WorkerStore};
 use axum::extract::{Path as AxumPath, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use ptechstack_core::{ProjectConfig, TaskContract, TaskRun, TaskState, WorkflowTier};
+use chrono::Utc;
+use ptechstack_core::{
+    CheckResult, EvidenceReport, ProjectConfig, TaskContract, TaskRun, TaskState, WorkflowTier,
+};
 use ptechstack_eval::EvaluationEngine;
 use ptechstack_policy::{RbacAction, RbacEnforcer, WorkspaceRole};
 use ptechstack_registry::Registry;
@@ -129,6 +134,12 @@ pub fn build_router(state: Arc<ApiState>) -> Router {
         .route("/api/tasks/{id}/events", get(get_task_events))
         .route("/api/evaluations", post(run_evaluation))
         .route("/api/telemetry/otlp", get(export_otlp))
+        .route("/api/marketplace", get(get_marketplace))
+        .route("/api/workers", get(list_workers_and_jobs))
+        .route("/api/workers/register", post(register_worker))
+        .route("/api/workers/jobs", post(enqueue_worker_job))
+        .route("/api/workers/claim", post(claim_worker_job))
+        .route("/api/workers/jobs/{id}/complete", post(complete_worker_job))
         .with_state(state)
 }
 
@@ -578,13 +589,247 @@ async fn export_otlp(
     Ok(Json(otlp))
 }
 
+async fn get_marketplace(
+    State(state): State<Arc<ApiState>>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, Response> {
+    authenticate_and_authorize(&state, &headers, RbacAction::ViewResults).await?;
+    let cfg = state.load_config();
+    let installed: Vec<String> = cfg
+        .installed_packs
+        .iter()
+        .map(|p| p.name.clone())
+        .collect();
+    let packs = marketplace_catalog();
+    Ok(Json(json!({
+        "count": packs.len(),
+        "installed": installed,
+        "packs": packs
+    })))
+}
+
+async fn list_workers_and_jobs(
+    State(state): State<Arc<ApiState>>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, Response> {
+    authenticate_and_authorize(&state, &headers, RbacAction::ViewResults).await?;
+    let store = WorkerStore::new(&state.project_root);
+    let workers = store.list_workers();
+    let jobs = store.list_jobs();
+    Ok(Json(json!({
+        "workers": workers,
+        "jobs": jobs
+    })))
+}
+
+#[derive(Deserialize)]
+struct RegisterWorkerPayload {
+    worker_id: String,
+    hostname: String,
+    #[serde(default)]
+    capabilities: Vec<String>,
+}
+
+async fn register_worker(
+    State(state): State<Arc<ApiState>>,
+    headers: HeaderMap,
+    Json(payload): Json<RegisterWorkerPayload>,
+) -> Result<Json<Value>, Response> {
+    let (identity, role) =
+        authenticate_and_authorize(&state, &headers, RbacAction::CreateTask).await?;
+    let store = WorkerStore::new(&state.project_root);
+    let node = store
+        .register_worker(payload.worker_id.clone(), payload.hostname, payload.capabilities)
+        .map_err(|e| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": e.to_string() })),
+            )
+                .into_response()
+        })?;
+    state
+        .record_audit(
+            &identity.subject,
+            role_to_str(role),
+            "register_worker",
+            &payload.worker_id,
+            "allowed",
+            "Remote worker node registered",
+        )
+        .await;
+    Ok(Json(json!({ "worker": node })))
+}
+
+#[derive(Deserialize)]
+struct EnqueueJobPayload {
+    task_id: String,
+    commands: Vec<String>,
+}
+
+async fn enqueue_worker_job(
+    State(state): State<Arc<ApiState>>,
+    headers: HeaderMap,
+    Json(payload): Json<EnqueueJobPayload>,
+) -> Result<(StatusCode, Json<Value>), Response> {
+    let (identity, role) =
+        authenticate_and_authorize(&state, &headers, RbacAction::CreateTask).await?;
+    if payload.commands.is_empty() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "commands array must not be empty" })),
+        )
+            .into_response());
+    }
+    let store = WorkerStore::new(&state.project_root);
+    let job = store
+        .enqueue_job(payload.task_id.clone(), payload.commands)
+        .map_err(|e| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": e.to_string() })),
+            )
+                .into_response()
+        })?;
+    state
+        .record_audit(
+            &identity.subject,
+            role_to_str(role),
+            "enqueue_worker_job",
+            &job.job_id,
+            "allowed",
+            &format!("Queued remote job for task {}", payload.task_id),
+        )
+        .await;
+    Ok((StatusCode::CREATED, Json(json!({ "job": job }))))
+}
+
+#[derive(Deserialize)]
+struct ClaimJobPayload {
+    worker_id: String,
+}
+
+async fn claim_worker_job(
+    State(state): State<Arc<ApiState>>,
+    headers: HeaderMap,
+    Json(payload): Json<ClaimJobPayload>,
+) -> Result<Json<Value>, Response> {
+    authenticate_and_authorize(&state, &headers, RbacAction::CreateTask).await?;
+    let store = WorkerStore::new(&state.project_root);
+    let job = store.claim_next_job(&payload.worker_id).map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": e.to_string() })),
+        )
+            .into_response()
+    })?;
+    Ok(Json(json!({ "job": job })))
+}
+
+#[derive(Deserialize)]
+struct CompleteJobPayload {
+    worker_id: String,
+    passed: bool,
+    #[serde(default)]
+    rejected_by_policy: bool,
+    exit_code: i32,
+    #[serde(default)]
+    duration_ms: u64,
+    summary: String,
+    #[serde(default)]
+    output: String,
+}
+
+async fn complete_worker_job(
+    State(state): State<Arc<ApiState>>,
+    headers: HeaderMap,
+    AxumPath(job_id): AxumPath<String>,
+    Json(payload): Json<CompleteJobPayload>,
+) -> Result<Json<Value>, Response> {
+    let (identity, role) =
+        authenticate_and_authorize(&state, &headers, RbacAction::CreateTask).await?;
+    let store = WorkerStore::new(&state.project_root);
+    let status = if payload.rejected_by_policy {
+        WorkerJobStatus::Rejected
+    } else if payload.passed {
+        WorkerJobStatus::Succeeded
+    } else {
+        WorkerJobStatus::Failed
+    };
+
+    let Some(job) = store
+        .complete_job(
+            &job_id,
+            &payload.worker_id,
+            status,
+            payload.exit_code,
+            payload.summary.clone(),
+            payload.output.clone(),
+        )
+        .map_err(|e| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": e.to_string() })),
+            )
+                .into_response()
+        })?
+    else {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": format!("Job '{job_id}' not found") })),
+        )
+            .into_response());
+    };
+
+    // Persist an objective EvidenceReport for the associated task.
+    let evidence = EvidenceReport {
+        task_id: job.task_id.clone(),
+        generated_at: Utc::now(),
+        tests_passed: payload.passed && !payload.rejected_by_policy,
+        lint_passed: payload.passed && !payload.rejected_by_policy,
+        review_verdict: None,
+        checks: vec![CheckResult {
+            name: format!("remote_worker:{}", payload.worker_id),
+            command: job.commands.join(" && "),
+            exit_code: payload.exit_code,
+            passed: payload.passed,
+            duration_ms: payload.duration_ms,
+            output_excerpt: payload.output.chars().take(1000).collect(),
+        }],
+        notes: vec![payload.summary.clone()],
+    };
+    let ev_dir = state.project_root.join(".ptechstack").join("evidence");
+    let _ = fs::create_dir_all(&ev_dir);
+    if let Ok(ev_json) = serde_json::to_string_pretty(&evidence) {
+        let _ = fs::write(ev_dir.join(format!("{}.json", job.task_id)), ev_json);
+    }
+
+    let _ = TelemetryLogger::new(&state.project_root).record_span(
+        "ptechstack.worker.job",
+        &payload.worker_id,
+        if payload.passed { "ok" } else { "error" },
+        payload.duration_ms,
+        json!({ "job_id": job.job_id, "task_id": job.task_id, "exit_code": payload.exit_code }),
+    );
+    state
+        .record_audit(
+            &identity.subject,
+            role_to_str(role),
+            "complete_worker_job",
+            &job.job_id,
+            if payload.passed { "succeeded" } else { "failed" },
+            &payload.summary,
+        )
+        .await;
+
+    Ok(Json(json!({ "job": job, "evidence_recorded": true })))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::auth::{parse_role_map, sign_test_hs256_jwt};
     use axum::body::Body;
     use axum::http::Request;
-    use chrono::Utc;
     use http_body_util::BodyExt;
     use tempfile::tempdir;
     use tower::ServiceExt;

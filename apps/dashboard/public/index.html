@@ -18,6 +18,7 @@
     <button class="nav-btn" data-view="workflows" type="button">Workflows</button>
     <button class="nav-btn" data-view="budget" type="button">Token Budget</button>
     <button class="nav-btn" data-view="evaluations" type="button">Evaluations &amp; Traces</button>
+    <button class="nav-btn" data-view="marketplace" type="button">Marketplace &amp; Workers</button>
 
     <div class="sidebar-foot">
       <div>Local-First Control Plane</div>
@@ -184,6 +185,36 @@
             <tbody id="telemetry-audits-tbody"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- 7. Team Skill Marketplace & Remote Workers -->
+    <section class="view" id="view-marketplace">
+      <div class="card" style="margin-bottom:18px;">
+        <div style="display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:12px;">
+          <h2 style="margin:0;">Team Skill Marketplace</h2>
+          <div style="display:flex; gap:8px;">
+            <input id="market-search" placeholder="Search community packs..." />
+            <select id="market-category">
+              <option value="all">All Categories</option>
+              <option value="core">Core</option>
+              <option value="claude">Claude</option>
+              <option value="frontend">Frontend</option>
+              <option value="ai-ml">AI / ML</option>
+              <option value="rust">Rust</option>
+              <option value="template">Template</option>
+            </select>
+          </div>
+        </div>
+        <div class="skills-grid" id="marketplace-grid"></div>
+      </div>
+
+      <div class="card">
+        <h2>Remote Cloud Workers &amp; Job Queue</h2>
+        <table>
+          <thead><tr><th>Job / Worker</th><th>Task</th><th>Status</th><th>Summary</th></tr></thead>
+          <tbody id="workers-tbody"></tbody>
+        </table>
       </div>
     </section>
   </main>

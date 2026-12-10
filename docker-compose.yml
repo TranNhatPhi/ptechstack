@@ -40,6 +40,20 @@ services:
     volumes:
       - .:/workspace
 
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    depends_on:
+      - api
+    environment:
+      PTECHSTACK_ROOT: /workspace
+      PTECHSTACK_API_URL: http://api:8080
+      PTECHSTACK_API_TOKEN: ${PTECHSTACK_API_TOKEN:-}
+      PTECHSTACK_WORKER_ID: docker-worker-1
+    volumes:
+      - .:/workspace
+
   mcp-http:
     image: node:22-alpine
     working_dir: /workspace

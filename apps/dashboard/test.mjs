@@ -73,7 +73,25 @@ try {
     assert.ok(Array.isArray(tel.audits));
     assert.ok(Array.isArray(tel.traces));
 
-    console.log("Ptechstack Web Dashboard tests PASSED (UI + all REST APIs + approval + evaluations verified).");
+    // 5. Skill Marketplace & Remote Workers APIs (v0.9)
+    const market = await (await fetch(`${base}/api/marketplace?category=rust`)).json();
+    assert.equal(market.count, 1);
+    assert.equal(market.packs[0].id, "ptechstack-rust-pack");
+
+    const instRes = await fetch(`${base}/api/marketplace/install`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "ptechstack-rust-pack" }),
+    });
+    assert.equal(instRes.status, 200);
+    const inst = await instRes.json();
+    assert.equal(inst.installed, true);
+
+    const workersRes = await (await fetch(`${base}/api/workers`)).json();
+    assert.ok(Array.isArray(workersRes.workers));
+    assert.ok(Array.isArray(workersRes.jobs));
+
+    console.log("Ptechstack Web Dashboard tests PASSED (UI + all REST APIs + approval + evaluations + marketplace + workers verified).");
   } finally {
     server.close();
   }

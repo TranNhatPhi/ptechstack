@@ -23,6 +23,8 @@ jobs:
         run: node site/verify.mjs
       - name: Run Local-First Web Dashboard API & UI tests
         run: node apps/dashboard/test.mjs
+      - name: Run VS Code Extension manifest & activation tests
+        run: node extensions/vscode/test.mjs
 
   rust:
     name: Rust Build, Test & CLI Validate

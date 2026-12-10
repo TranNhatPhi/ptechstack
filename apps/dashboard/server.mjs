@@ -325,6 +325,136 @@ function sendJson(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+const MARKETPLACE_CATALOG = [
+  {
+    id: "ptechstack-core",
+    name: "Ptechstack Core Registry",
+    category: "core",
+    source: "github:TranNhatPhi/ptechstack",
+    subdir: "registry",
+    install_cmd: "ptechstack install github:TranNhatPhi/ptechstack --subdir registry",
+    description:
+      "5 foundational cross-AI skills (feature-planning, TDD, systematic-debugging, code-review, verification-before-completion), 5 workflows, and baseline safety policy.",
+    skills: [
+      "feature-planning",
+      "test-driven-development",
+      "systematic-debugging",
+      "code-review",
+      "verification-before-completion",
+    ],
+    verified: true,
+  },
+  {
+    id: "ptechstack-claude-pack",
+    name: "Ptechstack + Claude Code Pack",
+    category: "claude",
+    source: "github:TranNhatPhi/ptechstack-claude-pack",
+    install_cmd: "ptechstack install github:TranNhatPhi/ptechstack-claude-pack",
+    description:
+      "Official Claude Code companion pack with subagent read-only review, security audit checklist, and Claude-optimized workflows.",
+    skills: ["claude-subagent-review", "security-audit"],
+    verified: true,
+  },
+  {
+    id: "ptechstack-nextjs-pack",
+    name: "Next.js App Router & TypeScript Pack",
+    category: "frontend",
+    source: "github:TranNhatPhi/ptechstack-nextjs-pack",
+    install_cmd: "ptechstack install github:TranNhatPhi/ptechstack-nextjs-pack",
+    description:
+      "App Router architecture, Server/Client boundaries, Core Web Vitals & accessibility review skills.",
+    skills: ["nextjs-app-router", "frontend-perf-a11y"],
+    verified: true,
+  },
+  {
+    id: "ptechstack-python-ai-pack",
+    name: "Python AI & LLM Engineering Pack",
+    category: "ai-ml",
+    source: "github:TranNhatPhi/ptechstack-python-ai-pack",
+    install_cmd: "ptechstack install github:TranNhatPhi/ptechstack-python-ai-pack",
+    description:
+      "Typed Pydantic pipelines, LLM eval harnesses, and cost/latency audit skills for Python AI teams.",
+    skills: ["python-llm-pipeline", "llm-eval-cost-review"],
+    verified: true,
+  },
+  {
+    id: "ptechstack-rust-pack",
+    name: "Rust Systems & Backend Pack",
+    category: "rust",
+    source: "github:TranNhatPhi/ptechstack-rust-pack",
+    install_cmd: "ptechstack install github:TranNhatPhi/ptechstack-rust-pack",
+    description:
+      "Idiomatic Rust error handling, async Tokio safety, zero-warning Clippy verification, and security audit skills.",
+    skills: ["rust-systems-implementation", "rust-clippy-security-review"],
+    verified: true,
+  },
+  {
+    id: "ptechstack-pack-template",
+    name: "Community Pack Starter Template",
+    category: "template",
+    source: "github:TranNhatPhi/ptechstack-pack-template",
+    install_cmd: "ptechstack install github:TranNhatPhi/ptechstack-pack-template",
+    description:
+      "Starter GitHub Template Repository to build, validate, and publish your own team Ptechstack skill library.",
+    skills: ["pr-summary"],
+    verified: true,
+  },
+];
+
+function listMarketplacePacks(projectRoot, category = "all", query = "") {
+  const packsDir = path.join(projectRoot, ".ptechstack", "packs");
+  const installedSet = new Set(
+    fs.existsSync(packsDir)
+      ? fs
+          .readdirSync(packsDir, { withFileTypes: true })
+          .filter((d) => d.isDirectory())
+          .map((d) => d.name)
+      : []
+  );
+  if (fs.existsSync(path.join(projectRoot, "registry", "skills"))) {
+    installedSet.add("ptechstack-core");
+  }
+  const q = query.trim().toLowerCase();
+  return MARKETPLACE_CATALOG.filter((p) => {
+    if (category && category !== "all" && p.category !== category) return false;
+    if (q) {
+      const hay = `${p.name} ${p.id} ${p.description} ${p.skills.join(" ")}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).map((p) => ({ ...p, installed: installedSet.has(p.id) }));
+}
+
+function loadWorkersAndJobs(projectRoot) {
+  const workersDir = path.join(projectRoot, ".ptechstack", "workers");
+  const regPath = path.join(workersDir, "registry.json");
+  let workers = [];
+  if (fs.existsSync(regPath)) {
+    try {
+      workers = JSON.parse(fs.readFileSync(regPath, "utf8"));
+    } catch {
+      workers = [];
+    }
+  }
+  const jobsDir = path.join(workersDir, "jobs");
+  let jobs = [];
+  if (fs.existsSync(jobsDir)) {
+    jobs = fs
+      .readdirSync(jobsDir)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => {
+        try {
+          return JSON.parse(fs.readFileSync(path.join(jobsDir, f), "utf8"));
+        } catch {
+          return null;
+        }
+      })
+      .filter(Boolean)
+      .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+  }
+  return { workers, jobs };
+}
+
 export function startDashboardServer({ projectRoot, port = 4173, host = "127.0.0.1" }) {
   const root = path.resolve(projectRoot);
 
@@ -399,6 +529,53 @@ export function startDashboardServer({ projectRoot, port = 4173, host = "127.0.0
           audits: readJsonlRecent(path.join(telDir, "audit.jsonl"), 30),
           traces: readJsonlRecent(path.join(telDir, "traces.jsonl"), 30),
         });
+      }
+
+      if (req.method === "GET" && pathname === "/api/marketplace") {
+        const category = url.searchParams.get("category") || "all";
+        const q = url.searchParams.get("q") || "";
+        const packs = listMarketplacePacks(root, category, q);
+        return sendJson(res, 200, { count: packs.length, packs });
+      }
+
+      if (req.method === "POST" && pathname === "/api/marketplace/install") {
+        const body = await readJsonBody(req);
+        const packId = String(body.id || "").trim();
+        const pack = MARKETPLACE_CATALOG.find((p) => p.id === packId);
+        if (!pack) {
+          return sendJson(res, 404, { error: `Marketplace pack '${packId}' not found` });
+        }
+        const dest = path.join(root, ".ptechstack", "packs", pack.id);
+        fs.mkdirSync(dest, { recursive: true });
+        const localExample = path.join(
+          root,
+          pack.id === "ptechstack-pack-template"
+            ? path.join("examples", "community-pack-template")
+            : pack.id === "ptechstack-core"
+              ? "registry"
+              : path.join("examples", pack.id)
+        );
+        let sourceMode = "manifest_stub";
+        if (fs.existsSync(localExample)) {
+          fs.cpSync(localExample, dest, { recursive: true, force: true });
+          sourceMode = "local_bundled_pack";
+        } else {
+          fs.writeFileSync(
+            path.join(dest, "ptechstack-pack.yaml"),
+            `id: ${pack.id}\nname: ${pack.name}\nversion: 0.9.0\nsource: ${pack.source}\n`,
+            "utf8"
+          );
+        }
+        return sendJson(res, 200, {
+          installed: true,
+          pack: { ...pack, installed: true },
+          source_mode: sourceMode,
+          next_cli: `${pack.install_cmd} && ptechstack sync --compact`,
+        });
+      }
+
+      if (req.method === "GET" && pathname === "/api/workers") {
+        return sendJson(res, 200, loadWorkersAndJobs(root));
       }
 
       if (req.method === "GET" && pathname === "/api/tasks") {

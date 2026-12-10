@@ -258,6 +258,17 @@ See [`apps/api/README.md`](apps/api/README.md) for the full REST API, PostgreSQL
 
 ---
 
+## Remote Cloud Worker, VS Code Extension & Skill Marketplace UI (v0.9)
+
+- **Remote Cloud Worker (`ptechstack-worker`, `apps/worker`)**: Pure-Rust background job runner packaged alongside `ptechstack` and `ptechstack-api`. Polls `/api/workers/claim`, enforces hard `PolicyEngine` command guardrails before spawning any subprocess, and submits verifiable `EvidenceReport` JSON + OTel spans back to the control plane.
+  ```bash
+  PTECHSTACK_API_URL="http://127.0.0.1:8080" ptechstack-worker --once
+  ```
+- **VS Code / Cursor / Windsurf Extension (`extensions/vscode/`)**: Zero-dependency IDE extension with live Status Bar token telemetry, Sidebar Explorer (Skills / Workflows / Tasks), and 6 Command Palette actions (`ptechstack.doctorFix`, `ptechstack.syncCompact`, `ptechstack.budget`, `ptechstack.eval`, `ptechstack.openDashboard`, `ptechstack.refresh`).
+- **Team Skill Marketplace UI (`apps/dashboard`)**: 7th dashboard view for browsing verified community packs, filtering by category, 1-click pack installation, and live Remote Worker job monitoring.
+
+---
+
 ## Build & Publish Your Own Community Library (Like `ptechstack+claude`)
 
 <p align="center">
@@ -282,13 +293,17 @@ See [`examples/community-pack-template/`](examples/community-pack-template/), [`
 ```text
 ptechstack/
 ├── apps/
-│   ├── api/                          # Pure-Rust Axum 0.8 Team REST API (PostgreSQL, OIDC/GitHub SSO, RBAC & OTLP)
+│   ├── api/                          # Pure-Rust Axum 0.8 Team REST API (PostgreSQL, OIDC/GitHub SSO, RBAC, Workers & OTLP)
 │   ├── cli/                          # ptechstack Rust CLI (init, install, sync, doctor, validate, verify, task, worktree, budget, mcp, eval, audit, rbac, telemetry)
-│   └── dashboard/                    # Zero-dependency Local-First Web Dashboard & REST API (6 screens)
+│   ├── worker/                       # Pure-Rust Remote Cloud Worker runner with hard PolicyEngine command guardrails
+│   └── dashboard/                    # Zero-dependency Local-First Web Dashboard & REST API (7 screens + Marketplace & Workers)
+├── extensions/
+│   └── vscode/                       # Zero-dependency VS Code / Cursor / Windsurf extension (Status Bar + Explorer + 6 commands)
 ├── migrations/
 │   └── 001_initial_schema.sql        # Production PostgreSQL schema (orgs, RBAC, skills, workflows, tasks, evals, audit)
 ├── Dockerfile.api                    # Multi-stage pure-Rust Docker image for ptechstack-api
-├── docker-compose.yml                # Self-hosted PostgreSQL 16 + Axum Team API + HTTP MCP + Web Dashboard stack
+├── Dockerfile.worker                 # Multi-stage pure-Rust Docker image for ptechstack-worker
+├── docker-compose.yml                # Self-hosted PostgreSQL 16 + Axum API + Remote Worker + HTTP MCP + Web Dashboard stack
 ├── crates/
 │   ├── ptechstack-core/                  # Provider-agnostic domain models (Skill, Workflow, Policy, Pack, Task, Evidence, Token)
 │   ├── ptechstack-policy/                # Hard policy engine + 5-role RBAC enforcer (Owner, Admin, Developer, Reviewer, Viewer)
@@ -325,8 +340,9 @@ ptechstack/
 - **v0.5 (Done)**: Zero-dependency **Local-First Web Dashboard & REST API** (`apps/dashboard`) with interactive Overview, Task Monitor & 1-Click Approval, Skill Registry, Workflow Explorer, and Token Budget Analytics.
 - **v0.6 (Done)**: **Evaluation Benchmark Engine** (`crates/ptechstack-eval`, `ptechstack eval --min-score`), **5-Role RBAC** (`ptechstack rbac`), **OpenTelemetry Execution Traces & Audit Logs** (`ptechstack audit`, `.ptechstack/telemetry/*.jsonl`), and the 6th Dashboard view (**Evaluations & Traces**).
 - **v0.7 (Done)**: Pure-Rust **Axum Team REST API** (`apps/api`) with Bearer auth + RBAC enforcement, production **PostgreSQL 16 schema** (`migrations/001_initial_schema.sql`), **Docker Compose self-hosting stack**, and **OpenTelemetry OTLP/JSON exporter** (`ptechstack telemetry` & `/api/telemetry/otlp`).
-- **v0.8 (Current)**: Live **PostgreSQL persistence** (`tokio-postgres`) in `apps/api`, **OIDC JWT (HS256) & GitHub OAuth SSO** with org-group RBAC sync (`/api/auth/providers`, `/api/auth/whoami`), **`ptechstack doctor --fix`** one-command workspace optimizer, `Dockerfile.api` + dual binary releases (`ptechstack` + `ptechstack-api`), and Node 24 native GitHub Actions.
-- **v0.9 (Next)**: Remote cloud worker runner, VS Code / JetBrains extension bridge, and team skill marketplace registry UI.
+- **v0.8 (Done)**: Live **PostgreSQL persistence** (`tokio-postgres`) in `apps/api`, **OIDC JWT (HS256) & GitHub OAuth SSO** with org-group RBAC sync (`/api/auth/providers`, `/api/auth/whoami`), **`ptechstack doctor --fix`** one-command workspace optimizer, `Dockerfile.api` + dual binary releases (`ptechstack` + `ptechstack-api`), and Node 24 native GitHub Actions.
+- **v0.9 (Current)**: Pure-Rust **Remote Cloud Worker (`apps/worker` / `ptechstack-worker`)** with hard PolicyEngine command guardrails & job queue API, **VS Code / Cursor / Windsurf Extension (`extensions/vscode/`)**, **7th Dashboard screen (Team Skill Marketplace + Remote Workers)**, and triple binary releases (`ptechstack` + `ptechstack-api` + `ptechstack-worker`).
+- **v1.0 (Next)**: Stable v1.0 GA release, JetBrains IDE plugin, signed community pack verification (Sigstore/cosign), and Helm chart for Kubernetes deployments.
 
 ## Contributing & License
 

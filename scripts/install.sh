@@ -74,11 +74,17 @@ install -m 755 "$TMP_DIR/ptechstack" "$INSTALL_DIR/ptechstack"
 if [ -f "$TMP_DIR/ptechstack-api" ]; then
   install -m 755 "$TMP_DIR/ptechstack-api" "$INSTALL_DIR/ptechstack-api"
 fi
+if [ -f "$TMP_DIR/ptechstack-worker" ]; then
+  install -m 755 "$TMP_DIR/ptechstack-worker" "$INSTALL_DIR/ptechstack-worker"
+fi
 
 echo ""
 echo "Installed ptechstack to $INSTALL_DIR/ptechstack"
 if [ -f "$INSTALL_DIR/ptechstack-api" ]; then
   echo "Installed ptechstack-api to $INSTALL_DIR/ptechstack-api"
+fi
+if [ -f "$INSTALL_DIR/ptechstack-worker" ]; then
+  echo "Installed ptechstack-worker to $INSTALL_DIR/ptechstack-worker"
 fi
 case ":$PATH:" in
   *":$INSTALL_DIR:"*) ;;

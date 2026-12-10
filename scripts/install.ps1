@@ -71,19 +71,30 @@ try {
         Copy-Item -Path $ApiBin -Destination (Join-Path $InstallDir "ptechstack-api.exe") -Force
         $InstalledApi = $true
     }
+    $WorkerBin = Join-Path $ExtractDir "ptechstack-worker.exe"
+    $InstalledWorker = $false
+    if (Test-Path $WorkerBin) {
+        Copy-Item -Path $WorkerBin -Destination (Join-Path $InstallDir "ptechstack-worker.exe") -Force
+        $InstalledWorker = $true
+    }
 
     $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
     if ($UserPath -notlike "*$InstallDir*") {
         $NewPath = if ($UserPath) { "$UserPath;$InstallDir" } else { $InstallDir }
         [Environment]::SetEnvironmentVariable("Path", $NewPath, "User")
-        $env:Path = "$env:Path;$InstallDir"
         Write-Host "Added $InstallDir to User PATH (restart terminal if needed)."
+    }
+    if ($env:Path -notlike "*$InstallDir*") {
+        $env:Path = "$env:Path;$InstallDir"
     }
 
     Write-Host ""
     Write-Host "Installed ptechstack.exe to $InstallDir\ptechstack.exe" -ForegroundColor Green
     if ($InstalledApi) {
         Write-Host "Installed ptechstack-api.exe to $InstallDir\ptechstack-api.exe" -ForegroundColor Green
+    }
+    if ($InstalledWorker) {
+        Write-Host "Installed ptechstack-worker.exe to $InstallDir\ptechstack-worker.exe" -ForegroundColor Green
     }
     Write-Host "Next: ptechstack doctor --fix; ptechstack budget"
 } finally {

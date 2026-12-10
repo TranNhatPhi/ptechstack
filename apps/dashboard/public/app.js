@@ -5,6 +5,7 @@ const TITLES = {
   workflows: ["Workflow Explorer", "Multi-step engineering pipelines with mandatory completion gates"],
   budget: ["Token Budget & Analytics", "Live measurement of Progressive Disclosure savings vs. monolithic prompt files"],
   evaluations: ["Evaluations & Traces", "4-dimension benchmark scorecard, RBAC governance audit log, and OTel spans"],
+  marketplace: ["Skill Marketplace & Remote Workers", "Install verified community skill packs in 1 click and monitor remote ptechstack-worker jobs"],
 };
 
 let cachedSkills = [];
@@ -201,6 +202,71 @@ async function loadEvaluations() {
   }
 }
 
+async function loadMarketplace() {
+  const cat = document.getElementById("market-category")?.value || "all";
+  const q = document.getElementById("market-search")?.value || "";
+  const { packs } = await fetchJson(
+    `/api/marketplace?category=${encodeURIComponent(cat)}&q=${encodeURIComponent(q)}`
+  );
+  const grid = document.getElementById("marketplace-grid");
+  grid.innerHTML = packs
+    .map(
+      (p) => `<div class="skill-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong>${esc(p.name)}</strong>
+          <span class="badge ${p.installed ? "b-green" : "b-blue"}">${p.installed ? "Installed" : esc(p.category)}</span>
+        </div>
+        <p style="font-size:0.84rem; color:var(--muted); margin:8px 0;">${esc(p.description)}</p>
+        <div style="font-size:0.78rem; margin-bottom:10px;">
+          <code>${esc(p.install_cmd)}</code>
+        </div>
+        <button class="btn ${p.installed ? "btn-ghost" : ""}" data-install-pack="${esc(p.id)}" type="button">
+          ${p.installed ? "Re-install Pack" : "+ 1-Click Install"}
+        </button>
+      </div>`
+    )
+    .join("");
+
+  grid.querySelectorAll("[data-install-pack]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.getAttribute("data-install-pack");
+      await fetchJson("/api/marketplace/install", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      await refreshAll();
+    });
+  });
+
+  const { workers, jobs } = await fetchJson("/api/workers");
+  const tbody = document.getElementById("workers-tbody");
+  if (!jobs.length && !workers.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">No remote workers registered yet. Run <code>ptechstack-worker</code> against <code>ptechstack-api</code>.</td></tr>`;
+  } else {
+    const rows = jobs.map(
+      (j) => `<tr>
+        <td><code>${esc(j.job_id)}</code> (${esc(j.assigned_worker || "unassigned")})</td>
+        <td><code>${esc(j.task_id)}</code></td>
+        <td><span class="badge ${j.status === "succeeded" ? "b-green" : "b-amber"}">${esc(j.status)}</span></td>
+        <td style="color:var(--muted);">${esc(j.summary || j.commands?.join(", ") || "")}</td>
+      </tr>`
+    );
+    tbody.innerHTML = rows.length
+      ? rows.join("")
+      : workers
+          .map(
+            (w) => `<tr>
+              <td><code>${esc(w.worker_id)}</code> (${esc(w.hostname)})</td>
+              <td>-</td>
+              <td><span class="badge b-green">${esc(w.status)}</span></td>
+              <td style="color:var(--muted);">${esc((w.capabilities || []).join(", "))}</td>
+            </tr>`
+          )
+          .join("");
+  }
+}
+
 async function refreshAll() {
   await Promise.all([
     loadOverview(),
@@ -209,6 +275,7 @@ async function refreshAll() {
     loadWorkflows(),
     loadBudget(),
     loadEvaluations(),
+    loadMarketplace(),
   ]);
 }
 
@@ -229,6 +296,8 @@ document.querySelectorAll("[data-view]").forEach((btn) => {
 document.getElementById("refresh-btn").addEventListener("click", refreshAll);
 document.getElementById("skill-search").addEventListener("input", renderSkills);
 document.getElementById("skill-mode-filter").addEventListener("change", renderSkills);
+document.getElementById("market-search").addEventListener("input", loadMarketplace);
+document.getElementById("market-category").addEventListener("change", loadMarketplace);
 
 document.getElementById("create-task-form").addEventListener("submit", async (e) => {
   e.preventDefault();

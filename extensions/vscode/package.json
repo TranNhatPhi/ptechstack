@@ -1,0 +1,93 @@
+{
+  "name": "ptechstack-vscode",
+  "displayName": "Ptechstack — Multi-AI Workflow & Token Optimizer",
+  "description": "Manage Agent Skills, Progressive Disclosure token budgets (~88.6% savings), 4-AI adapter sync (Claude Code, Gemini CLI, Codex, ChatGPT), and workspace diagnostics directly inside VS Code, Cursor, or Windsurf.",
+  "version": "0.9.0",
+  "publisher": "trannhatphi",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TranNhatPhi/ptechstack"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Programming Languages",
+    "Linters"
+  ],
+  "keywords": [
+    "ptechstack",
+    "claude-code",
+    "gemini-cli",
+    "codex",
+    "mcp",
+    "agent-skills",
+    "token-optimization"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "ptechstack-sidebar",
+          "title": "Ptechstack",
+          "icon": "$(sparkle)"
+        }
+      ]
+    },
+    "views": {
+      "ptechstack-sidebar": [
+        {
+          "id": "ptechstack.explorer",
+          "name": "Workspace Skills, Workflows & Tasks"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "ptechstack.doctorFix",
+        "title": "Ptechstack: Run Doctor & Auto-Fix (Grade A)"
+      },
+      {
+        "command": "ptechstack.syncCompact",
+        "title": "Ptechstack: Sync All 4 AI Adapters (Compact)"
+      },
+      {
+        "command": "ptechstack.budget",
+        "title": "Ptechstack: Show Token Budget Report"
+      },
+      {
+        "command": "ptechstack.eval",
+        "title": "Ptechstack: Run Evaluation Benchmark"
+      },
+      {
+        "command": "ptechstack.openDashboard",
+        "title": "Ptechstack: Open Local Web Dashboard"
+      },
+      {
+        "command": "ptechstack.refresh",
+        "title": "Ptechstack: Refresh Sidebar Explorer"
+      }
+    ],
+    "configuration": {
+      "title": "Ptechstack",
+      "properties": {
+        "ptechstack.binaryPath": {
+          "type": "string",
+          "default": "ptechstack",
+          "description": "Path to the ptechstack CLI binary."
+        },
+        "ptechstack.dashboardPort": {
+          "type": "number",
+          "default": 4173,
+          "description": "Port for the local Ptechstack Web Dashboard."
+        }
+      }
+    }
+  }
+}
