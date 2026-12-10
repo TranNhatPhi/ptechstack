@@ -11,5 +11,5 @@ pub use evidence::{CheckResult, EvidenceReport, ReviewVerdict};
 pub use pack::{PackCategory, PackManifest};
 pub use policy::{PolicyDefinition, PolicyRules};
 pub use skill::{SkillCategory, SkillFrontmatter, UniversalSkill};
-pub use task::{TaskContract, TaskRun, TaskState};
+pub use task::{AgentAssignment, TaskContract, TaskEvent, TaskRun, TaskState};
 pub use workflow::{ApprovalMode, CompletionRequirement, WorkflowCompletion, WorkflowDefinition, WorkflowStep};

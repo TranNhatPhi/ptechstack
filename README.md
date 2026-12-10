@@ -73,24 +73,36 @@ pstack sync
 ### 3. Install Community or Private GitHub Packs
 
 ```bash
-# Install any community pack from GitHub (automatically validated before registration)
-pstack install github:<owner>/<pack-repo>
-
-# Or install a local pack (such as the bundled Claude extension example)
-pstack install ./examples/pstack-claude-pack
+# Install the official Pstack + Claude Code companion pack (or any community pack)
+pstack install github:TranNhatPhi/pstack-claude-pack
 
 # Re-sync all AI adapters
 pstack sync
 ```
 
-### 4. Validate & Collect Verification Evidence
+### 4. Run Multi-Agent Tasks with Approval, Worktree Isolation & Evidence Gates (v0.2)
 
 ```bash
-# Validate registry, skills, workflows, and packs
-pstack validate
+# 1. Create a Task Contract + provider-ready Task Packet (.pstack/runs/TASK-001-packet.md)
+pstack task create --id TASK-001 --title "Add video upload" --objective "Allow MP4 uploads" --workflow feature-development
 
-# Run automated verification and emit .pstack/evidence/TASK-001.json
+# 2. Assign Developer (Claude Code) in an isolated Git worktree & independent Reviewer (Gemini CLI)
+pstack task assign --id TASK-001 --role developer --provider claude-code --isolate
+pstack task assign --id TASK-001 --role reviewer --provider gemini-cli
+
+# 3. Walk through lifecycle with mandatory human plan approval and verification evidence
+pstack task advance --id TASK-001 --to planning
+pstack task advance --id TASK-001 --to waiting-approval
+pstack task approve --id TASK-001
+pstack task advance --id TASK-001 --to implementing
+pstack task advance --id TASK-001 --to testing
+
+# 4. Collect objective verification evidence before completing
 pstack verify --task TASK-001 --cmd "tests=cargo test --workspace" --review-approved
+pstack task advance --id TASK-001 --to reviewing
+pstack task advance --id TASK-001 --to verifying
+pstack task advance --id TASK-001 --to completed
+pstack task status --id TASK-001
 ```
 
 ---
@@ -140,9 +152,9 @@ universal-pstack/
 
 ## Roadmap
 
-- **v0.1 (Current MVP)**: Universal Skill Format, Rust Core/CLI, 4 AI Adapters, 5 Core Skills & Workflows, Policy Engine, Verification Evidence Reports, GitHub Community Pack Installer (`pstack install` / `pstack new-pack`).
-- **v0.2**: Multi-agent Coordinator, Git worktree isolation, independent cross-provider review automation.
-- **v0.3**: Next.js Web Dashboard, ChatGPT MCP Server, Team RBAC, and Evaluation Benchmarks.
+- **v0.1 (Done)**: Universal Skill Format, Rust Core/CLI, 4 AI Adapters, 5 Core Skills & Workflows, Policy Engine, Verification Evidence Reports, GitHub Community Pack Installer (`pstack install` / `pstack new-pack`), Cross-platform GitHub Releases & 1-line installers.
+- **v0.2 (Current)**: Task Contract persistence (`pstack task`), Coordinator role routing with enforced independent reviewer across providers, Git worktree isolation (`pstack worktree`), and standalone GitHub pack publisher (`scripts/publish-pack.ps1`).
+- **v0.3 (Next)**: ChatGPT MCP Server (`adapters/chatgpt/mcp-server`), Next.js Web Dashboard (`apps/dashboard`), Team RBAC, and Evaluation Benchmarks.
 
 ## Contributing & License
 

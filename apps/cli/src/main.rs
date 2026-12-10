@@ -1,9 +1,12 @@
-use anyhow::{bail, Context, Result};
+use anyhow::{anyhow, bail, Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use pstack_adapters::adapter_for;
-use pstack_core::{AdapterTarget, ProjectConfig, RegistrySource, RegistrySourceKind, ReviewVerdict};
+use pstack_core::{
+    AdapterTarget, ProjectConfig, RegistrySource, RegistrySourceKind, ReviewVerdict, TaskContract,
+    TaskRun, TaskState,
+};
 use pstack_registry::{Registry, ValidationSeverity, Validator};
-use pstack_workflow::EvidenceVerifier;
+use pstack_workflow::{Coordinator, EvidenceVerifier, TaskStore, WorkflowEngine, WorktreeManager};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -35,6 +38,41 @@ impl From<TargetArg> for AdapterTarget {
             TargetArg::GeminiCli => AdapterTarget::GeminiCli,
             TargetArg::Codex => AdapterTarget::Codex,
             TargetArg::ChatgptWeb => AdapterTarget::ChatgptWeb,
+        }
+    }
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum StateArg {
+    Planning,
+    WaitingApproval,
+    Implementing,
+    Testing,
+    Reviewing,
+    Verifying,
+    Completed,
+    Blocked,
+    Failed,
+    Cancelled,
+    NeedsRevision,
+    Paused,
+}
+
+impl From<StateArg> for TaskState {
+    fn from(value: StateArg) -> Self {
+        match value {
+            StateArg::Planning => TaskState::Planning,
+            StateArg::WaitingApproval => TaskState::WaitingApproval,
+            StateArg::Implementing => TaskState::Implementing,
+            StateArg::Testing => TaskState::Testing,
+            StateArg::Reviewing => TaskState::Reviewing,
+            StateArg::Verifying => TaskState::Verifying,
+            StateArg::Completed => TaskState::Completed,
+            StateArg::Blocked => TaskState::Blocked,
+            StateArg::Failed => TaskState::Failed,
+            StateArg::Cancelled => TaskState::Cancelled,
+            StateArg::NeedsRevision => TaskState::NeedsRevision,
+            StateArg::Paused => TaskState::Paused,
         }
     }
 }
@@ -93,6 +131,18 @@ enum Commands {
         review_approved: bool,
     },
 
+    /// Manage task contracts, approval gates, agent assignments, and verifiable lifecycle states
+    Task {
+        #[command(subcommand)]
+        action: TaskAction,
+    },
+
+    /// Manage isolated Git worktrees for multi-agent execution
+    Worktree {
+        #[command(subcommand)]
+        action: WorktreeAction,
+    },
+
     /// Scaffold a standalone GitHub-ready community Pstack library pack (pstack-pack.yaml + skills + CI)
     NewPack {
         /// Kebab-case pack name (e.g. pstack-claude-extras or pstack-rust)
@@ -103,6 +153,115 @@ enum Commands {
 
     /// List active skills, workflows, policies, and installed packs in a project
     List {
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+enum TaskAction {
+    /// Create a new Task Contract in .pstack/runs/<id>.json
+    Create {
+        #[arg(long)]
+        id: String,
+        #[arg(long)]
+        title: String,
+        #[arg(long)]
+        objective: String,
+        #[arg(long, default_value = "feature-development")]
+        workflow: String,
+        #[arg(long = "constraint")]
+        constraints: Vec<String>,
+        #[arg(long = "criteria")]
+        acceptance_criteria: Vec<String>,
+        #[arg(long = "verify")]
+        verification: Vec<String>,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+    },
+
+    /// Assign an agent role/provider (enforces independent reviewer across providers)
+    Assign {
+        #[arg(long)]
+        id: String,
+        #[arg(long)]
+        role: String,
+        /// Provider (defaults to Coordinator's recommended provider for the role)
+        #[arg(long)]
+        provider: Option<String>,
+        /// Also provision an isolated Git worktree on branch pstack/<id>/<role>
+        #[arg(long)]
+        isolate: bool,
+        /// Override independent reviewer check (same provider as developer)
+        #[arg(long)]
+        allow_same_provider: bool,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+    },
+
+    /// Record human approval for the task's architecture/implementation plan
+    Approve {
+        #[arg(long)]
+        id: String,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+    },
+
+    /// Advance task state through WorkflowEngine (enforces approval & evidence gates)
+    Advance {
+        #[arg(long)]
+        id: String,
+        #[arg(long, value_enum)]
+        to: StateArg,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+    },
+
+    /// Inspect a single task or list all tasks under .pstack/runs/
+    Status {
+        #[arg(long)]
+        id: Option<String>,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+    },
+
+    /// Generate a Markdown Task Packet ready to pass to Claude Code, Gemini CLI, Codex, or ChatGPT Web
+    Packet {
+        #[arg(long)]
+        id: String,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+enum WorktreeAction {
+    /// Create an isolated Git worktree for a task and role
+    Create {
+        #[arg(long)]
+        task: String,
+        #[arg(long)]
+        role: String,
+        #[arg(long)]
+        base: Option<String>,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+    },
+
+    /// List active Git worktrees
+    List {
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+    },
+
+    /// Remove a task/role Git worktree
+    Remove {
+        #[arg(long)]
+        task: String,
+        #[arg(long)]
+        role: String,
+        #[arg(long)]
+        force: bool,
         #[arg(long, default_value = ".")]
         path: PathBuf,
     },
@@ -130,8 +289,251 @@ fn main() -> Result<()> {
             commands,
             review_approved,
         } => cmd_verify(&path, &task, &commands, review_approved),
+        Commands::Task { action } => cmd_task(action),
+        Commands::Worktree { action } => cmd_worktree(action),
         Commands::NewPack { name, output_dir } => cmd_new_pack(&name, &output_dir),
         Commands::List { path } => cmd_list(&path),
+    }
+}
+
+fn cmd_task(action: TaskAction) -> Result<()> {
+    match action {
+        TaskAction::Create {
+            id,
+            title,
+            objective,
+            workflow,
+            constraints,
+            acceptance_criteria,
+            verification,
+            path,
+        } => {
+            let config = load_or_default_config(&path)?;
+            let store = TaskStore::new(&path);
+            let criteria = if acceptance_criteria.is_empty() {
+                vec!["All acceptance criteria verified with automated tests".to_string()]
+            } else {
+                acceptance_criteria
+            };
+            let verif = if verification.is_empty() {
+                vec!["unit_tests".to_string(), "code_review".to_string()]
+            } else {
+                verification
+            };
+
+            let contract = TaskContract {
+                task_id: id.clone(),
+                project_id: config.project_name,
+                workflow_id: Some(workflow),
+                title,
+                objective,
+                constraints,
+                acceptance_criteria: criteria,
+                verification: verif,
+            };
+            let run = TaskRun::new(contract);
+            let saved = store.save(&run)?;
+            let packet = store.write_task_packet(&run)?;
+            println!(
+                "Created task '{}' (state: {:?})\n  Run file: {}\n  Task packet: {}",
+                id,
+                run.state,
+                saved.display(),
+                packet.display()
+            );
+            Ok(())
+        }
+
+        TaskAction::Assign {
+            id,
+            role,
+            provider,
+            isolate,
+            allow_same_provider,
+            path,
+        } => {
+            let store = TaskStore::new(&path);
+            let mut run = store.load(&id)?;
+            let chosen_provider = provider
+                .unwrap_or_else(|| Coordinator::recommended_provider(&role).to_string());
+
+            let mut assignment = Coordinator::assign(
+                &mut run,
+                &role,
+                &chosen_provider,
+                None,
+                None,
+                allow_same_provider,
+            )?;
+
+            if isolate {
+                let info = WorktreeManager::create(&path, &id, &role, None)
+                    .map_err(|e| anyhow!(e))?;
+                assignment.branch = Some(info.branch.clone());
+                assignment.worktree_path = Some(info.path.clone());
+                if let Some(stored) = run.assignments.iter_mut().find(|a| a.role == role) {
+                    stored.branch = Some(info.branch);
+                    stored.worktree_path = Some(info.path);
+                }
+            }
+            store.save(&run)?;
+            store.write_task_packet(&run)?;
+
+            println!(
+                "Assigned role '{}' -> '{}' (read_only={}) for task '{}'",
+                assignment.role, assignment.provider, assignment.read_only, id
+            );
+            if let Some(wt) = assignment.worktree_path {
+                println!(
+                    "  Isolated worktree: {} (branch: {})",
+                    wt.display(),
+                    assignment.branch.unwrap_or_default()
+                );
+            }
+            Ok(())
+        }
+
+        TaskAction::Approve { id, path } => {
+            let store = TaskStore::new(&path);
+            let mut run = store.load(&id)?;
+            WorkflowEngine::approve_plan(&mut run);
+            store.save(&run)?;
+            store.write_task_packet(&run)?;
+            println!("Approved implementation plan for task '{}'.", id);
+            Ok(())
+        }
+
+        TaskAction::Advance { id, to, path } => {
+            let config = load_or_default_config(&path)?;
+            let registry = load_merged_registry(&path, &config)?;
+            let store = TaskStore::new(&path);
+            let mut run = store.load(&id)?;
+
+            let wf_id = run
+                .contract
+                .workflow_id
+                .as_deref()
+                .unwrap_or("feature-development");
+            let workflow = registry.workflows.get(wf_id).ok_or_else(|| {
+                anyhow!(
+                    "Workflow '{}' not found in registry. Run `pstack list` or install the core registry.",
+                    wf_id
+                )
+            })?;
+
+            let evidence = store.load_evidence(&id)?;
+            let target_state: TaskState = to.into();
+            let prev_state = run.state;
+            WorkflowEngine::transition(&mut run, target_state, workflow, evidence.as_ref())?;
+            store.save(&run)?;
+            store.write_task_packet(&run)?;
+
+            println!(
+                "Advanced task '{}': {:?} -> {:?}",
+                id, prev_state, run.state
+            );
+            Ok(())
+        }
+
+        TaskAction::Status { id, path } => {
+            let store = TaskStore::new(&path);
+            if let Some(task_id) = id {
+                let run = store.load(&task_id)?;
+                let evidence = store.load_evidence(&task_id)?;
+                println!("Task: {} — {}", run.contract.task_id, run.contract.title);
+                println!(
+                    "Workflow: {}",
+                    run.contract
+                        .workflow_id
+                        .as_deref()
+                        .unwrap_or("feature-development")
+                );
+                println!("State: {:?}", run.state);
+                println!("Plan Approved: {}", run.plan_approved);
+                println!("History: {}", run.history.join(" -> "));
+                println!("Assignments ({}):", run.assignments.len());
+                for a in &run.assignments {
+                    println!(
+                        "  - {} -> {} (read_only={}, branch={})",
+                        a.role,
+                        a.provider,
+                        a.read_only,
+                        a.branch.as_deref().unwrap_or("-")
+                    );
+                }
+                match evidence {
+                    Some(ev) => println!(
+                        "Evidence: tests_passed={}, review_verdict={:?}, checks={}",
+                        ev.tests_passed,
+                        ev.review_verdict,
+                        ev.checks.len()
+                    ),
+                    None => println!("Evidence: none recorded yet (run `pstack verify`)"),
+                }
+            } else {
+                let runs = store.list()?;
+                if runs.is_empty() {
+                    println!("No tasks found in .pstack/runs/. Create one with `pstack task create`.");
+                } else {
+                    for run in runs {
+                        println!(
+                            "- {} [{:?}] {} (approved={}, agents={})",
+                            run.contract.task_id,
+                            run.state,
+                            run.contract.title,
+                            run.plan_approved,
+                            run.assignments.len()
+                        );
+                    }
+                }
+            }
+            Ok(())
+        }
+
+        TaskAction::Packet { id, path } => {
+            let store = TaskStore::new(&path);
+            let run = store.load(&id)?;
+            let packet = store.write_task_packet(&run)?;
+            println!("Wrote task packet to {}", packet.display());
+            Ok(())
+        }
+    }
+}
+
+fn cmd_worktree(action: WorktreeAction) -> Result<()> {
+    match action {
+        WorktreeAction::Create {
+            task,
+            role,
+            base,
+            path,
+        } => {
+            let info = WorktreeManager::create(&path, &task, &role, base.as_deref())
+                .map_err(|e| anyhow!(e))?;
+            println!(
+                "Created isolated worktree for '{}' ({}):\n  Branch: {}\n  Path: {}",
+                info.task_id,
+                info.role,
+                info.branch,
+                info.path.display()
+            );
+            Ok(())
+        }
+        WorktreeAction::List { path } => {
+            let out = WorktreeManager::list(&path).map_err(|e| anyhow!(e))?;
+            print!("{out}");
+            Ok(())
+        }
+        WorktreeAction::Remove {
+            task,
+            role,
+            force,
+            path,
+        } => {
+            WorktreeManager::remove(&path, &task, &role, force).map_err(|e| anyhow!(e))?;
+            println!("Removed worktree for '{}' ({}).", task, role);
+            Ok(())
+        }
     }
 }
 
@@ -208,7 +610,6 @@ fn cmd_install(root: &Path, source: &str, subdir: Option<String>) -> Result<()> 
             if !status.success() {
                 bail!("git clone failed for {url} with exit status {status}");
             }
-            // Strip .git folder so installed pack is clean vendored data
             let git_meta = dest.join(".git");
             if git_meta.exists() {
                 let _ = fs::remove_dir_all(&git_meta);

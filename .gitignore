@@ -12,6 +12,7 @@ dist/
 .pstack/runs/
 .pstack/evidence/
 .pstack/chatgpt/
+.pstack/worktrees/
 
 # OS / Editor
 .DS_Store

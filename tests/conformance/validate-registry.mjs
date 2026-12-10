@@ -184,6 +184,20 @@ validateRegistryDir("registry", false);
 validateRegistryDir("examples/community-pack-template", true);
 validateRegistryDir("examples/pstack-claude-pack", true);
 
+// 2b. Verify standalone GitHub pack readiness (LICENSE + CI validator)
+for (const packDir of ["examples/community-pack-template", "examples/pstack-claude-pack"]) {
+  assert(
+    fs.existsSync(path.join(root, packDir, "LICENSE")),
+    `${packDir}/LICENSE`,
+    "Standalone community pack must include LICENSE"
+  );
+  assert(
+    fs.existsSync(path.join(root, packDir, ".github/workflows/validate.yml")),
+    `${packDir}/.github/workflows/validate.yml`,
+    "Standalone community pack must include GitHub Actions validate.yml"
+  );
+}
+
 // 3. Validate all 4 adapter manifests
 for (const adapter of ["claude-code", "gemini-cli", "codex", "chatgpt"]) {
   const manifestPath = path.join(root, "adapters", adapter, "manifest.yaml");

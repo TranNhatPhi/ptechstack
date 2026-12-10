@@ -11,9 +11,9 @@ pstack sync
 
 | Pack | Category | Description | Install Command |
 | --- | --- | --- | --- |
-| **Core Registry** | Core | 5 foundational skills (`codebase-investigation`, `architect`, `tdd`, `code-review`, `verification`), 5 workflows, and baseline safety policy | Bundled in `registry/` |
-| **Community Pack Template** | Template | Starter repository blueprint to publish your own library | `examples/community-pack-template` |
-| **Pstack + Claude Pack (Example)** | Provider Extension | Demonstrates how to package Claude Code-focused workflows, subagent templates, and skills while preserving cross-AI compatibility | `examples/pstack-claude-pack` |
+| **Core Registry** | Core | 5 foundational skills (`codebase-investigation`, `architect`, `tdd`, `code-review`, `verification`), 5 workflows, and baseline safety policy | `pstack install github:TranNhatPhi/universal-pstack --subdir registry` |
+| **Pstack + Claude Code Pack** | Provider Extension | Independent subagent review, security auditing, and strict read-only guardrails (portable to all 4 adapters) | `pstack install github:TranNhatPhi/pstack-claude-pack` |
+| **Community Pack Template** | Template | Forkable starter GitHub repository template (`pstack-pack-template`) to publish your own library | `pstack install github:TranNhatPhi/pstack-pack-template` |
 
 ## Submit Your Pack
 

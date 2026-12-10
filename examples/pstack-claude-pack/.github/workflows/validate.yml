@@ -1,0 +1,18 @@
+name: Validate Pstack Pack
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Validate Pack Structure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pstack CLI
+        run: curl -fsSL https://raw.githubusercontent.com/TranNhatPhi/universal-pstack/main/scripts/install.sh | bash
+      - name: Validate pack manifest, skills, workflows, and policies
+        run: ~/.local/bin/pstack validate --registry .

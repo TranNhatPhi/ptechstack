@@ -31,8 +31,9 @@ Adapters are split into two explicit categories in `crates/pstack-adapters`:
 - `crates/pstack-core` — Domain types (`Skill`, `Workflow`, `Policy`, `AgentRole`, `TaskContract`, `TaskState`, `EvidenceReport`, `ProjectConfig`)
 - `crates/pstack-policy` — Deterministic policy enforcement engine
 - `crates/pstack-registry` — Local registry loader, YAML/frontmatter parser, and strict validator
-- `crates/pstack-workflow` — Task lifecycle state machine and evidence verification runner
+- `crates/pstack-workflow` — Task lifecycle state machine, `TaskStore` (`.pstack/runs/*.json` & Markdown Task Packets), `Coordinator` (independent cross-provider review enforcement), `WorktreeManager` (`pstack/<task>/<role>` Git worktree isolation), and shell evidence verifier
 - `crates/pstack-adapters` — Native target compilers for Claude Code, Gemini CLI, Codex, and ChatGPT Web
-- `apps/cli` — `pstack` CLI (`init`, `install`, `sync`, `validate`, `verify`, `workflow`, `status`)
+- `apps/cli` — `pstack` CLI (`init`, `install`, `sync`, `validate`, `verify`, `task`, `worktree`, `new-pack`, `list`)
 - `packages/skill-schema` & `packages/workflow-schema` — JSON Schemas + TypeScript SDK types
 - `registry/` — Built-in starter catalog (5 skills, 5 workflows, 3 agent roles, default safety policy)
+- `examples/pstack-claude-pack` & `examples/community-pack-template` — Standalone GitHub-publishable community library packs (with `scripts/publish-pack.ps1`)

@@ -49,9 +49,15 @@ impl WorkflowEngine {
             Self::check_completion_gates(run, workflow, report)?;
         }
 
+        let prev = run.state;
         run.state = target;
         run.updated_at = Utc::now();
         run.history.push(format!("{target:?}").to_uppercase());
+        run.record_event(
+            "workflow_engine",
+            "state_transition",
+            format!("{prev:?} -> {target:?}"),
+        );
         Ok(())
     }
 
@@ -59,6 +65,7 @@ impl WorkflowEngine {
         run.plan_approved = true;
         run.updated_at = Utc::now();
         run.history.push("PLAN_APPROVED".to_string());
+        run.record_event("human", "plan_approved", "Human approved implementation plan");
     }
 
     fn is_allowed_edge(from: TaskState, to: TaskState) -> bool {
