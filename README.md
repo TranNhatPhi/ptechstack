@@ -2,35 +2,62 @@
   <img src="docs/images/banner.jpg" alt="Ptechstack — Multi-AI Engineering Workflow Platform" width="100%" />
 </p>
 
-# Ptechstack
+<h1 align="center">Ptechstack</h1>
 
-[![CI](https://github.com/TranNhatPhi/ptechstack/actions/workflows/ci.yml/badge.svg)](https://github.com/TranNhatPhi/ptechstack/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/TranNhatPhi/ptechstack)](https://github.com/TranNhatPhi/ptechstack/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <strong>Cut ~88% of always-on AI token bloat. Write skills &amp; policies once, run everywhere.</strong><br/>
+  A fast, pure-Rust CLI &amp; Progressive Disclosure engine for <strong>Claude Code</strong>, <strong>Gemini CLI</strong>, <strong>OpenAI Codex</strong>, and <strong>ChatGPT Web</strong>.
+</p>
 
-> **Stop burning 70%+ of your AI tokens on bloated rules & vendor lock-in.**
-> Ptechstack is an open-source Rust CLI, **Progressive Disclosure** compiler, and community library ecosystem that keeps **Claude Code**, **Gemini CLI**, **Codex**, and **ChatGPT Web** in sync — with hard safety policies, isolated Git worktrees, and verifiable execution gates.
+<p align="center">
+  <a href="https://github.com/TranNhatPhi/ptechstack/actions/workflows/ci.yml"><img src="https://github.com/TranNhatPhi/ptechstack/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/TranNhatPhi/ptechstack/releases"><img src="https://img.shields.io/github/v/release/TranNhatPhi/ptechstack" alt="Release" /></a>
+  <img src="https://img.shields.io/badge/Always--On%20Tokens--88.6%25-10b981?style=flat" alt="Token Savings" />
+  <img src="https://img.shields.io/badge/Adapters-Claude%20%7C%20Gemini%20%7C%20Codex%20%7C%20ChatGPT-6366f1?style=flat" alt="4 AI Adapters" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+</p>
 
 ---
 
-## Why Ptechstack? (Fixing Monolithic Rules & Prompt-Pack Weaknesses)
+## Core Optimization Highlights (Why Developers Switch to Ptechstack)
 
-| Weakness in Monolithic Rules / Raw Prompt Packs | Ptechstack Solution |
-| --- | --- |
-| **Always-on Token Bloat** — Dumping all skills & checklists into `CLAUDE.md` burns thousands of input tokens on *every* turn | **Progressive Disclosure (`ptechstack sync --compact`)** compiles lean `<800`-token indexes; full skills load lazily on demand + `ptechstack budget` measures savings |
-| **Over-Ceremony on Small Tasks** — Forcing 6 heavy steps for a 5-line bugfix | **Adaptive Ceremony Tiers (`--tier quick \| standard \| strict`)** match workflow weight to task risk |
-| **Vendor Lock-In & Re-Explaining Context** — Copy-pasting repo context between Claude, Gemini, Codex, and ChatGPT | **One Source of Truth + Bounded `ptechstack context-pack --max-tokens`** shared across all 4 AIs |
-| **Prompt-Only Safety & Self-Grading** — Agents skip tests, mutate files during review, or self-approve | **Rust Policy Engine + Evidence Gate + Independent Cross-Provider Reviewer** enforced in code |
-| **Fragmented Team Libraries** — Hard to share custom workflows cleanly | **Community GitHub Packs (`ptechstack install github:owner/repo` & `ptechstack new-pack`)** validated before install |
+> **Most AI coding setups silently burn 70–90% of your input tokens** by stuffing every checklist, review guide, and workflow into always-loaded `CLAUDE.md` / prompt files — while still relying on fragile "prompt-only safety" and locking you into a single AI tool.
+
+| Optimization Pillar | What Ptechstack Does | Concrete Impact |
+| --- | --- | --- |
+| **1. Progressive Disclosure (`sync --compact`)** | Compiles `CLAUDE.md`, `GEMINI.md`, and `AGENTS.md` into an ultra-lean `<400`-token trigger index; full `SKILL.md` & `references/` load **lazily only when needed**. | **-88.6% always-on input tokens/turn** (`~3,316` → `~377 tokens`) + sharper model focus |
+| **2. Real-Time Token Auditing (`ptechstack budget`)** | Scans root rule files vs. lazy skill assets in milliseconds and flags any rule file exceeding your token threshold (`--max-always-on`). | Instant visibility into context bloat before it hits your API bill |
+| **3. Strictly Bounded Context (`context-pack`)** | Packages Task Contract + `git diff --stat` into a deterministic file capped at `--max-tokens` (e.g., `3500`) for seamless handoff across AIs. | Eliminates re-explaining repos & stops accidental mega-diff token spikes |
+| **4. Adaptive Ceremony (`--tier quick \| standard \| strict`)** | Matches workflow weight to task risk: small fixes run `tdd → verify` (`quick`), while major features run full approval + review (`standard`/`strict`). | **Zero over-ceremony** — save 3–4× turns & tokens on routine bugfixes |
+| **5. Multi-AI Cost Routing & Hard Rust Guardrails** | Route long-context exploration/review to Gemini CLI, coding to Claude/Codex, planning to ChatGPT — with Rust enforcing read-only reviews, Git worktree isolation (`--isolate`), and evidence gates. | Lower model cost per role + **zero wasted rework loops** from hallucinated "tests passed" |
+
+---
+
+## Ptechstack vs. Traditional Monolithic Rules & Prompt Packs
+
+| Pain Point in Monolithic Rules / Raw Prompt Packs | Ptechstack Solution | Optimization Gain |
+| --- | --- | --- |
+| **Always-on Token Bloat** — Every chat turn pays for unused checklists & playbooks | Progressive Disclosure (`ptechstack sync --compact`) + `ptechstack budget` | **~88.6% fewer always-on tokens/turn** |
+| **Over-Ceremony on Small Tasks** — 5-line bugfix triggers 6 heavy steps | Adaptive Ceremony Tiers (`--tier quick \| standard \| strict`) | Faster cycles, zero wasted planning turns |
+| **Vendor Lock-In & Context Drift** — Copy-pasting rules across 4 AI tools | One Source of Truth → native sync + bounded `ptechstack context-pack` | Write once, stay 100% synced across 4 AIs |
+| **Prompt-Only Safety & Self-Grading** — Agents skip tests or self-approve | Rust Policy Engine + Evidence Gate + Independent Cross-Provider Reviewer | Objective, reproducible verification |
+| **Hard-to-Share Team Workflows** — No standard packaging or validation | GitHub Packs (`ptechstack install github:owner/repo` + `new-pack`) | Reusable, auto-validated community libraries |
 
 <p align="center">
   <img src="docs/images/token-optimization.svg" alt="Ptechstack Token Optimization vs Monolithic Prompt Packs" width="100%" />
 </p>
 
 <details open>
-<summary><strong>Real measured output from <code>ptechstack budget</code> (7 skills, 6 workflows, 16 assets synced to all 4 AIs)</strong></summary>
+<summary><strong>Verified live benchmark from <code>ptechstack.exe v0.3.0</code> (7 skills, 6 workflows, 16 assets synced to 61 files across all 4 AIs)</strong></summary>
 
 ```text
+$ ptechstack sync --compact
+Synced claude-code (local_agent, mode=compact/progressive) -> 20 file(s)
+Synced gemini-cli (local_agent, mode=compact/progressive) -> 19 file(s)
+Synced codex (local_agent, mode=compact/progressive) -> 18 file(s)
+Synced chatgpt-web (remote_assistant, mode=compact/progressive) -> 4 file(s)
+
+$ ptechstack budget
 Ptechstack — Token Budget Report
 ======================================
 Always-on threshold: 800 tokens/turn
@@ -40,10 +67,10 @@ Always-on rule files (loaded every turn):
   - GEMINI.md      ~  377 tokens (1510 bytes)
   - AGENTS.md      ~  377 tokens (1510 bytes)
 
-Lazy-loaded skill assets: 16 file(s), ~2859 total tokens (loaded ONLY on demand)
-Monolithic baseline (if all skills were always-on): ~3236 tokens/turn
+Lazy-loaded skill assets: 16 file(s), ~2939 total tokens (loaded ONLY on demand)
+Monolithic baseline (if all skills were always-on): ~3316 tokens/turn
 Ptechstack always-on average:                 ~377 tokens/turn
-Estimated per-turn input token savings:             88.3%
+Estimated per-turn input token savings:             88.6%
 ```
 
 </details>
