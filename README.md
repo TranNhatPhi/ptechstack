@@ -184,6 +184,34 @@ ptechstack task status --id TASK-001
 
 ---
 
+## Built-in MCP Server (v0.4 — Claude Code, Gemini CLI, Codex & ChatGPT Web)
+
+Ptechstack includes a **dual-transport Model Context Protocol (MCP) server** exposing 7 tools (`get_project_context`, `search_skills`, `get_workflow`, `get_token_budget`, `create_task`, `get_task_status`, `submit_review`):
+
+- **Claude Code (1-line setup):**
+  ```bash
+  claude mcp add ptechstack -- ptechstack mcp
+  ```
+- **Claude Desktop / Gemini CLI / Codex (`stdio`, zero Node/Python required):**
+  ```json
+  {
+    "mcpServers": {
+      "ptechstack": {
+        "command": "ptechstack",
+        "args": ["mcp", "--path", "/path/to/your-repo"]
+      }
+    }
+  }
+  ```
+- **ChatGPT Web Custom MCP (HTTP endpoint with Bearer auth):**
+  ```bash
+  PTECHSTACK_MCP_TOKEN="your-secret" node adapters/chatgpt/mcp-server/index.mjs --http --port 8787 --path .
+  ```
+
+See full MCP tool reference & client configs in [`adapters/chatgpt/mcp-server/README.md`](adapters/chatgpt/mcp-server/README.md).
+
+---
+
 ## Build & Publish Your Own Community Library (Like `ptechstack+claude`)
 
 <p align="center">
@@ -238,8 +266,9 @@ ptechstack/
 ## Roadmap
 
 - **v0.1 – v0.2 (Done)**: Universal Skill Format, Rust Core/CLI, 4 AI Adapters, 5 Core Skills & Workflows, Policy Engine, Verification Evidence Reports, GitHub Community Pack Installer (`ptechstack install` / `ptechstack new-pack`), Cross-platform Releases.
-- **v0.3 (Current)**: Full **Ptechstack** brand & CLI, Task Contract persistence (`ptechstack task`), Coordinator role routing with enforced independent reviewer across providers, Git worktree isolation (`ptechstack worktree`), **Token Optimization Engine** (`ptechstack sync --compact`, `ptechstack budget`, `ptechstack context-pack`, `--tier quick/standard/strict`), and standalone GitHub pack publisher (`scripts/publish-pack.ps1`).
-- **v0.4 (Next)**: ChatGPT MCP Server (`adapters/chatgpt/mcp-server`), Next.js Web Dashboard (`apps/dashboard`), Team RBAC, and Evaluation Benchmarks.
+- **v0.3 (Done)**: Full **Ptechstack** brand & CLI, Task Contract persistence (`ptechstack task`), Coordinator role routing with enforced independent reviewer across providers, Git worktree isolation (`ptechstack worktree`), **Token Optimization Engine** (`ptechstack sync --compact`, `ptechstack budget`, `ptechstack context-pack`, `--tier quick/standard/strict`), and 5 official community packs.
+- **v0.4 (Current)**: Built-in **Rust MCP Server (`ptechstack mcp`)** + zero-dependency **Dual-Transport HTTP/stdio MCP Server** (`adapters/chatgpt/mcp-server/`) exposing 7 tools for Claude Code, Claude Desktop, Gemini CLI, Codex, and ChatGPT Web.
+- **v0.5 (Next)**: Next.js Web Dashboard (`apps/dashboard`), GitHub Pages interactive Token Savings Calculator, Team RBAC, and Evaluation Benchmarks.
 
 ## Contributing & License
 

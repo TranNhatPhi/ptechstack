@@ -1,0 +1,16 @@
+[package]
+name = "ptechstack-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono = { workspace = true }
+ptechstack-core = { workspace = true }
+ptechstack-registry = { workspace = true }
+ptechstack-workflow = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

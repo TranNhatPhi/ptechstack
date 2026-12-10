@@ -5,6 +5,7 @@ use ptechstack_core::{
     AdapterTarget, ProjectConfig, RegistrySource, RegistrySourceKind, ReviewVerdict, TaskContract,
     TaskRun, TaskState, WorkflowTier,
 };
+use ptechstack_mcp::McpServer;
 use ptechstack_registry::{Registry, ValidationSeverity, Validator};
 use ptechstack_workflow::{
     BudgetAnalyzer, ContextPacker, Coordinator, EvidenceVerifier, TaskStore, WorkflowEngine,
@@ -204,6 +205,12 @@ enum Commands {
         #[arg(long, default_value = ".")]
         path: PathBuf,
     },
+
+    /// Start the built-in Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio
+    Mcp {
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+    },
 }
 
 #[derive(Subcommand)]
@@ -363,6 +370,11 @@ fn main() -> Result<()> {
         Commands::Worktree { action } => cmd_worktree(action),
         Commands::NewPack { name, output_dir } => cmd_new_pack(&name, &output_dir),
         Commands::List { path } => cmd_list(&path),
+        Commands::Mcp { path } => {
+            let server = McpServer::new(path);
+            server.serve_stdio()?;
+            Ok(())
+        }
     }
 }
 

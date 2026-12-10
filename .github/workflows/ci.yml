@@ -17,6 +17,8 @@ jobs:
           node-version: "22"
       - name: Validate registry, schemas, and example packs
         run: node tests/conformance/validate-registry.mjs
+      - name: Run Dual-Transport MCP Server protocol tests (stdio + HTTP)
+        run: node adapters/chatgpt/mcp-server/test.mjs
 
   rust:
     name: Rust Build, Test & CLI Validate

@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 One-shot GitHub Launch & Ecosystem Automation Script for Ptechstack.
 1. Pushes latest main branch to origin

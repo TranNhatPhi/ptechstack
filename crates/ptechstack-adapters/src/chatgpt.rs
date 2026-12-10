@@ -83,15 +83,16 @@ Please respond following the Ptechstack `architect` or `code-review` skill forma
         let mcp_path = out_dir.join("mcp-manifest.json");
         let mcp = json!({
             "name": "ptechstack-mcp",
-            "version": "0.1.0",
-            "note": "Custom MCP server support in ChatGPT Web depends on workspace tier and admin permissions.",
+            "version": "0.4.0",
+            "note": "Connect via `ptechstack mcp` (stdio) or `node adapters/chatgpt/mcp-server/index.mjs --http --port 8787` (HTTP for ChatGPT Web Business/Enterprise/Edu).",
             "tools": [
                 "ptechstack.get_project_context",
                 "ptechstack.search_skills",
-                "ptechstack.create_task",
                 "ptechstack.get_workflow",
-                "ptechstack.submit_review",
-                "ptechstack.get_task_status"
+                "ptechstack.get_token_budget",
+                "ptechstack.create_task",
+                "ptechstack.get_task_status",
+                "ptechstack.submit_review"
             ]
         });
         let mcp_json = serde_json::to_string_pretty(&mcp)
