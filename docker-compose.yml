@@ -16,6 +16,30 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PTECHSTACK_ROOT: /workspace
+      PTECHSTACK_API_HOST: 0.0.0.0
+      PTECHSTACK_API_PORT: 8080
+      DATABASE_URL: postgres://ptechstack:${POSTGRES_PASSWORD:-ptechstack_dev}@postgres:5432/ptechstack
+      PTECHSTACK_API_TOKEN: ${PTECHSTACK_API_TOKEN:-}
+      PTECHSTACK_OIDC_ISSUER: ${PTECHSTACK_OIDC_ISSUER:-}
+      PTECHSTACK_OIDC_AUDIENCE: ${PTECHSTACK_OIDC_AUDIENCE:-}
+      PTECHSTACK_OIDC_HMAC_SECRET: ${PTECHSTACK_OIDC_HMAC_SECRET:-}
+      PTECHSTACK_SSO_ROLE_MAP: ${PTECHSTACK_SSO_ROLE_MAP:-}
+      GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
+      GITHUB_OAUTH_CALLBACK_URL: ${GITHUB_OAUTH_CALLBACK_URL:-}
+    ports:
+      - "8080:8080"
+    volumes:
+      - .:/workspace
+
   mcp-http:
     image: node:22-alpine
     working_dir: /workspace

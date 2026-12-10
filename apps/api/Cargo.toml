@@ -10,6 +10,7 @@ path = "src/main.rs"
 
 [dependencies]
 axum = "0.8"
+chrono = { workspace = true }
 ptechstack-core = { workspace = true }
 ptechstack-eval = { workspace = true }
 ptechstack-policy = { workspace = true }
@@ -18,7 +19,9 @@ ptechstack-workflow = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 serde_yaml = { workspace = true }
+sha2 = { workspace = true }
 tokio = { version = "1.43", features = ["macros", "rt-multi-thread", "net"] }
+tokio-postgres = "0.7"
 
 [dev-dependencies]
 http-body-util = "0.1"

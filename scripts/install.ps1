@@ -65,6 +65,12 @@ try {
 
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
     Copy-Item -Path (Join-Path $ExtractDir "ptechstack.exe") -Destination (Join-Path $InstallDir "ptechstack.exe") -Force
+    $ApiBin = Join-Path $ExtractDir "ptechstack-api.exe"
+    $InstalledApi = $false
+    if (Test-Path $ApiBin) {
+        Copy-Item -Path $ApiBin -Destination (Join-Path $InstallDir "ptechstack-api.exe") -Force
+        $InstalledApi = $true
+    }
 
     $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
     if ($UserPath -notlike "*$InstallDir*") {
@@ -76,7 +82,10 @@ try {
 
     Write-Host ""
     Write-Host "Installed ptechstack.exe to $InstallDir\ptechstack.exe" -ForegroundColor Green
-    Write-Host "Next: ptechstack init; ptechstack install github:$Repo --subdir registry; ptechstack sync --compact; ptechstack budget"
+    if ($InstalledApi) {
+        Write-Host "Installed ptechstack-api.exe to $InstallDir\ptechstack-api.exe" -ForegroundColor Green
+    }
+    Write-Host "Next: ptechstack doctor --fix; ptechstack budget"
 } finally {
     Remove-Item -Recurse -Force $TempDir -ErrorAction SilentlyContinue
 }

@@ -1,6 +1,6 @@
 {
   "name": "ptechstack",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Ptechstack — Multi-AI Engineering Workflow Platform, MCP Server, Web Dashboard, Team API & Token Optimization Engine for Claude Code, Gemini CLI, Codex, and ChatGPT Web.",
   "license": "MIT",

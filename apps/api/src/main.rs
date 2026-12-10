@@ -1,3 +1,5 @@
+use ptechstack_api::auth::AuthConfig;
+use ptechstack_api::db::PostgresRepo;
 use ptechstack_api::{build_router, ApiState};
 use std::env;
 use std::net::SocketAddr;
@@ -15,11 +17,33 @@ async fn main() {
         .ok()
         .and_then(|s| s.parse().ok())
         .unwrap_or(8080);
-    let api_token = env::var("PTECHSTACK_API_TOKEN")
-        .ok()
-        .filter(|t| !t.trim().is_empty());
 
-    let state = Arc::new(ApiState::new(project_root.clone(), api_token));
+    let auth = AuthConfig::from_env();
+    let db = match env::var("DATABASE_URL")
+        .ok()
+        .filter(|u| !u.trim().is_empty())
+    {
+        Some(url) => match PostgresRepo::connect(&url).await {
+            Ok(repo) => {
+                println!("Connected to PostgreSQL backend.");
+                Some(Arc::new(repo))
+            }
+            Err(err) => {
+                eprintln!("Warning: {err} — falling back to local file storage.");
+                None
+            }
+        },
+        None => None,
+    };
+
+    let storage_mode = if db.is_some() {
+        "postgres+local"
+    } else {
+        "local"
+    };
+    let auth_modes = auth.active_modes().join(", ");
+
+    let state = Arc::new(ApiState::with_config(project_root.clone(), auth, db));
     let app = build_router(state);
 
     let addr: SocketAddr = format!("{host}:{port}")
@@ -30,10 +54,12 @@ async fn main() {
         .expect("Failed to bind TCP listener");
 
     println!(
-        "Ptechstack Axum API v{} listening on http://{} (root={})",
+        "Ptechstack Axum API v{} listening on http://{} (root={}, storage={}, auth=[{}])",
         env!("CARGO_PKG_VERSION"),
         addr,
-        project_root.display()
+        project_root.display(),
+        storage_mode,
+        auth_modes
     );
     axum::serve(listener, app).await.expect("Axum server error");
 }

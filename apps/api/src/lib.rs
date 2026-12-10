@@ -1,3 +1,8 @@
+pub mod auth;
+pub mod db;
+
+use crate::auth::{parse_role_str, role_to_str, AuthConfig, AuthIdentity};
+use crate::db::PostgresRepo;
 use axum::extract::{Path as AxumPath, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -18,14 +23,31 @@ use std::time::Instant;
 #[derive(Clone)]
 pub struct ApiState {
     pub project_root: PathBuf,
-    pub api_token: Option<String>,
+    pub auth: AuthConfig,
+    pub db: Option<Arc<PostgresRepo>>,
 }
 
 impl ApiState {
     pub fn new(project_root: PathBuf, api_token: Option<String>) -> Self {
         Self {
             project_root,
-            api_token,
+            auth: AuthConfig {
+                api_token,
+                ..Default::default()
+            },
+            db: None,
+        }
+    }
+
+    pub fn with_config(
+        project_root: PathBuf,
+        auth: AuthConfig,
+        db: Option<Arc<PostgresRepo>>,
+    ) -> Self {
+        Self {
+            project_root,
+            auth,
+            db,
         }
     }
 
@@ -71,11 +93,32 @@ impl ApiState {
         }
         merged
     }
+
+    async fn record_audit(
+        &self,
+        actor: &str,
+        role: &str,
+        action: &str,
+        target: &str,
+        outcome: &str,
+        details: &str,
+    ) {
+        let _ = TelemetryLogger::new(&self.project_root).record_audit(
+            actor, role, action, target, outcome, details,
+        );
+        if let Some(pg) = &self.db {
+            let _ = pg
+                .record_audit(actor, role, action, target, outcome, details)
+                .await;
+        }
+    }
 }
 
 pub fn build_router(state: Arc<ApiState>) -> Router {
     Router::new()
         .route("/health", get(health))
+        .route("/api/auth/providers", get(get_auth_providers))
+        .route("/api/auth/whoami", get(whoami))
         .route("/api/projects", get(get_projects))
         .route("/api/skills", get(get_skills))
         .route("/api/workflows", get(get_workflows))
@@ -89,55 +132,76 @@ pub fn build_router(state: Arc<ApiState>) -> Router {
         .with_state(state)
 }
 
-fn check_auth_and_rbac(
+async fn authenticate_and_authorize(
     state: &ApiState,
     headers: &HeaderMap,
     action: RbacAction,
-) -> Result<WorkspaceRole, Response> {
-    if let Some(expected) = &state.api_token {
-        let auth = headers
-            .get("authorization")
-            .and_then(|v| v.to_str().ok())
-            .unwrap_or("");
-        if auth != format!("Bearer {expected}") {
+) -> Result<(AuthIdentity, WorkspaceRole), Response> {
+    let bearer = headers
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.strip_prefix("Bearer "))
+        .map(str::trim);
+
+    let (identity, role) = if let Some(token) = bearer {
+        if state.auth.api_token.as_deref() == Some(token) {
+            let role = parse_header_role(headers)?;
+            (
+                AuthIdentity {
+                    subject: "api-token".to_string(),
+                    email: None,
+                    auth_method: "bearer_token".to_string(),
+                    role: role_to_str(role).to_string(),
+                    groups: Vec::new(),
+                },
+                role,
+            )
+        } else if state.auth.oidc_hmac_secret.is_some() {
+            state.auth.verify_oidc_jwt(token).map_err(|err| {
+                (
+                    StatusCode::UNAUTHORIZED,
+                    Json(json!({ "error": format!("OIDC authentication failed: {err}") })),
+                )
+                    .into_response()
+            })?
+        } else {
             return Err((
                 StatusCode::UNAUTHORIZED,
-                Json(json!({ "error": "Unauthorized: invalid or missing Bearer token" })),
+                Json(json!({ "error": "Unauthorized: invalid Bearer token" })),
             )
                 .into_response());
         }
-    }
-
-    let role_hdr = headers
-        .get("x-ptechstack-role")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("developer")
-        .to_lowercase();
-
-    let role = match role_hdr.as_str() {
-        "owner" => WorkspaceRole::Owner,
-        "admin" => WorkspaceRole::Admin,
-        "developer" => WorkspaceRole::Developer,
-        "reviewer" => WorkspaceRole::Reviewer,
-        "viewer" => WorkspaceRole::Viewer,
-        other => {
-            return Err((
-                StatusCode::BAD_REQUEST,
-                Json(json!({ "error": format!("Invalid X-Ptechstack-Role '{other}'") })),
-            )
-                .into_response());
-        }
+    } else if state.auth.requires_auth() {
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Unauthorized: missing Authorization Bearer header" })),
+        )
+            .into_response());
+    } else {
+        let role = parse_header_role(headers)?;
+        (
+            AuthIdentity {
+                subject: "local-dev".to_string(),
+                email: None,
+                auth_method: "local_header".to_string(),
+                role: role_to_str(role).to_string(),
+                groups: Vec::new(),
+            },
+            role,
+        )
     };
 
     if let Err(err) = RbacEnforcer::check(role, action) {
-        let _ = TelemetryLogger::new(&state.project_root).record_audit(
-            "api",
-            role_hdr,
-            format!("{action:?}"),
-            "api",
-            "denied",
-            err.to_string(),
-        );
+        state
+            .record_audit(
+                &identity.subject,
+                role_to_str(role),
+                &format!("{action:?}"),
+                "api",
+                "denied",
+                &err.to_string(),
+            )
+            .await;
         return Err((
             StatusCode::FORBIDDEN,
             Json(json!({ "error": err.to_string() })),
@@ -145,22 +209,88 @@ fn check_auth_and_rbac(
             .into_response());
     }
 
-    Ok(role)
+    Ok((identity, role))
 }
 
-async fn health() -> Json<Value> {
+fn parse_header_role(headers: &HeaderMap) -> Result<WorkspaceRole, Response> {
+    let role_hdr = headers
+        .get("x-ptechstack-role")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("developer");
+
+    parse_role_str(role_hdr).ok_or_else(|| {
+        (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": format!("Invalid X-Ptechstack-Role '{role_hdr}'") })),
+        )
+            .into_response()
+    })
+}
+
+async fn health(State(state): State<Arc<ApiState>>) -> Json<Value> {
+    let db_connected = match &state.db {
+        Some(pg) => pg.ping().await,
+        None => false,
+    };
     Json(json!({
         "status": "ok",
         "service": "ptechstack-api",
-        "version": env!("CARGO_PKG_VERSION")
+        "version": env!("CARGO_PKG_VERSION"),
+        "storage": if state.db.is_some() { "postgres+local" } else { "local" },
+        "db_connected": db_connected,
+        "auth_modes": state.auth.active_modes()
     }))
+}
+
+async fn get_auth_providers(State(state): State<Arc<ApiState>>) -> Json<Value> {
+    Json(json!({
+        "auth_required": state.auth.requires_auth(),
+        "modes": state.auth.active_modes(),
+        "oidc": {
+            "enabled": state.auth.oidc_hmac_secret.is_some(),
+            "issuer": state.auth.oidc_issuer,
+            "audience": state.auth.oidc_audience,
+            "mapped_groups": state.auth.sso_role_map.len()
+        },
+        "github_oauth": {
+            "enabled": state.auth.github_client_id.is_some(),
+            "authorize_url": state.auth.github_authorize_url()
+        }
+    }))
+}
+
+async fn whoami(
+    State(state): State<Arc<ApiState>>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, Response> {
+    let (identity, role) =
+        authenticate_and_authorize(&state, &headers, RbacAction::ViewResults).await?;
+    let all_actions = [
+        RbacAction::ViewResults,
+        RbacAction::CreateTask,
+        RbacAction::SyncAdapters,
+        RbacAction::SubmitReview,
+        RbacAction::ApproveTask,
+        RbacAction::ManagePacks,
+        RbacAction::ManageWorkspace,
+    ];
+    let allowed_actions: Vec<String> = all_actions
+        .iter()
+        .filter(|&&a| RbacEnforcer::check(role, a).is_ok())
+        .map(|a| format!("{a:?}"))
+        .collect();
+
+    Ok(Json(json!({
+        "identity": identity,
+        "allowed_actions": allowed_actions
+    })))
 }
 
 async fn get_projects(
     State(state): State<Arc<ApiState>>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, Response> {
-    check_auth_and_rbac(&state, &headers, RbacAction::ViewResults)?;
+    authenticate_and_authorize(&state, &headers, RbacAction::ViewResults).await?;
     let cfg = state.load_config();
     Ok(Json(json!({
         "projects": [{
@@ -176,7 +306,7 @@ async fn get_skills(
     State(state): State<Arc<ApiState>>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, Response> {
-    check_auth_and_rbac(&state, &headers, RbacAction::ViewResults)?;
+    authenticate_and_authorize(&state, &headers, RbacAction::ViewResults).await?;
     let cfg = state.load_config();
     let reg = state.load_registry(&cfg);
     let skills: Vec<Value> = reg
@@ -198,7 +328,7 @@ async fn get_workflows(
     State(state): State<Arc<ApiState>>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, Response> {
-    check_auth_and_rbac(&state, &headers, RbacAction::ViewResults)?;
+    authenticate_and_authorize(&state, &headers, RbacAction::ViewResults).await?;
     let cfg = state.load_config();
     let reg = state.load_registry(&cfg);
     let workflows: Vec<_> = reg.workflows.values().cloned().collect();
@@ -209,7 +339,7 @@ async fn list_tasks(
     State(state): State<Arc<ApiState>>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, Response> {
-    check_auth_and_rbac(&state, &headers, RbacAction::ViewResults)?;
+    authenticate_and_authorize(&state, &headers, RbacAction::ViewResults).await?;
     let store = TaskStore::new(&state.project_root);
     let tasks = store.list().map_err(|e| {
         (
@@ -239,9 +369,11 @@ async fn create_task(
     headers: HeaderMap,
     Json(payload): Json<CreateTaskPayload>,
 ) -> Result<(StatusCode, Json<Value>), Response> {
-    let role = check_auth_and_rbac(&state, &headers, RbacAction::CreateTask)?;
+    let (identity, role) =
+        authenticate_and_authorize(&state, &headers, RbacAction::CreateTask).await?;
     let cfg = state.load_config();
-    let tier = match payload.tier.as_deref().unwrap_or("standard") {
+    let tier_str = payload.tier.as_deref().unwrap_or("standard");
+    let tier = match tier_str {
         "quick" => WorkflowTier::Quick,
         "strict" => WorkflowTier::Strict,
         _ => WorkflowTier::Standard,
@@ -272,14 +404,19 @@ async fn create_task(
         )
             .into_response()
     })?;
-    let _ = TelemetryLogger::new(&state.project_root).record_audit(
-        "api",
-        format!("{role:?}").to_lowercase(),
-        "create_task",
-        &payload.task_id,
-        "allowed",
-        "Created task via Axum REST API",
-    );
+    if let Some(pg) = &state.db {
+        let _ = pg.upsert_task(&run, tier_str).await;
+    }
+    state
+        .record_audit(
+            &identity.subject,
+            role_to_str(role),
+            "create_task",
+            &payload.task_id,
+            "allowed",
+            "Created task via Axum REST API",
+        )
+        .await;
 
     Ok((StatusCode::CREATED, Json(json!({ "task": run }))))
 }
@@ -289,7 +426,7 @@ async fn get_task(
     headers: HeaderMap,
     AxumPath(id): AxumPath<String>,
 ) -> Result<Json<Value>, Response> {
-    check_auth_and_rbac(&state, &headers, RbacAction::ViewResults)?;
+    authenticate_and_authorize(&state, &headers, RbacAction::ViewResults).await?;
     let store = TaskStore::new(&state.project_root);
     let task = store.load(&id).map_err(|e| {
         (StatusCode::NOT_FOUND, Json(json!({ "error": e.to_string() }))).into_response()
@@ -303,7 +440,8 @@ async fn approve_task(
     headers: HeaderMap,
     AxumPath(id): AxumPath<String>,
 ) -> Result<Json<Value>, Response> {
-    let role = check_auth_and_rbac(&state, &headers, RbacAction::ApproveTask)?;
+    let (identity, role) =
+        authenticate_and_authorize(&state, &headers, RbacAction::ApproveTask).await?;
     let store = TaskStore::new(&state.project_root);
     let mut run = store.load(&id).map_err(|e| {
         (StatusCode::NOT_FOUND, Json(json!({ "error": e.to_string() }))).into_response()
@@ -316,14 +454,19 @@ async fn approve_task(
         )
             .into_response()
     })?;
-    let _ = TelemetryLogger::new(&state.project_root).record_audit(
-        "api",
-        format!("{role:?}").to_lowercase(),
-        "approve_task",
-        &id,
-        "allowed",
-        "Plan approved via Axum REST API",
-    );
+    if let Some(pg) = &state.db {
+        let _ = pg.upsert_task(&run, "standard").await;
+    }
+    state
+        .record_audit(
+            &identity.subject,
+            role_to_str(role),
+            "approve_task",
+            &id,
+            "allowed",
+            "Plan approved via Axum REST API",
+        )
+        .await;
     Ok(Json(json!({ "task": run })))
 }
 
@@ -332,7 +475,8 @@ async fn cancel_task(
     headers: HeaderMap,
     AxumPath(id): AxumPath<String>,
 ) -> Result<Json<Value>, Response> {
-    let role = check_auth_and_rbac(&state, &headers, RbacAction::CreateTask)?;
+    let (identity, role) =
+        authenticate_and_authorize(&state, &headers, RbacAction::CreateTask).await?;
     let cfg = state.load_config();
     let reg = state.load_registry(&cfg);
     let store = TaskStore::new(&state.project_root);
@@ -359,14 +503,19 @@ async fn cancel_task(
         )
             .into_response()
     })?;
-    let _ = TelemetryLogger::new(&state.project_root).record_audit(
-        "api",
-        format!("{role:?}").to_lowercase(),
-        "cancel_task",
-        &id,
-        "allowed",
-        "Task cancelled via Axum REST API",
-    );
+    if let Some(pg) = &state.db {
+        let _ = pg.upsert_task(&run, "standard").await;
+    }
+    state
+        .record_audit(
+            &identity.subject,
+            role_to_str(role),
+            "cancel_task",
+            &id,
+            "allowed",
+            "Task cancelled via Axum REST API",
+        )
+        .await;
     Ok(Json(json!({ "task": run })))
 }
 
@@ -375,7 +524,7 @@ async fn get_task_events(
     headers: HeaderMap,
     AxumPath(id): AxumPath<String>,
 ) -> Result<Json<Value>, Response> {
-    check_auth_and_rbac(&state, &headers, RbacAction::ViewResults)?;
+    authenticate_and_authorize(&state, &headers, RbacAction::ViewResults).await?;
     let store = TaskStore::new(&state.project_root);
     let task = store.load(&id).map_err(|e| {
         (StatusCode::NOT_FOUND, Json(json!({ "error": e.to_string() }))).into_response()
@@ -399,13 +548,16 @@ async fn run_evaluation(
     headers: HeaderMap,
     Json(payload): Json<EvalPayload>,
 ) -> Result<Json<Value>, Response> {
-    check_auth_and_rbac(&state, &headers, RbacAction::ViewResults)?;
+    authenticate_and_authorize(&state, &headers, RbacAction::ViewResults).await?;
     let start = Instant::now();
     let cfg = state.load_config();
     let reg = state.load_registry(&cfg);
     let report =
         EvaluationEngine::evaluate_workspace(&state.project_root, &reg, payload.task_id.as_deref());
     let _ = EvaluationEngine::save_report(&state.project_root, &report);
+    if let Some(pg) = &state.db {
+        let _ = pg.record_evaluation(&cfg.project_name, &report).await;
+    }
     let _ = TelemetryLogger::new(&state.project_root).record_span(
         "ptechstack.api.evaluate",
         "api",
@@ -420,7 +572,7 @@ async fn export_otlp(
     State(state): State<Arc<ApiState>>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, Response> {
-    check_auth_and_rbac(&state, &headers, RbacAction::ViewResults)?;
+    authenticate_and_authorize(&state, &headers, RbacAction::ViewResults).await?;
     let cfg = state.load_config();
     let otlp = TelemetryLogger::new(&state.project_root).export_otlp_json(&cfg.project_name, 100);
     Ok(Json(otlp))
@@ -429,8 +581,10 @@ async fn export_otlp(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::auth::{parse_role_map, sign_test_hs256_jwt};
     use axum::body::Body;
     use axum::http::Request;
+    use chrono::Utc;
     use http_body_util::BodyExt;
     use tempfile::tempdir;
     use tower::ServiceExt;
@@ -501,5 +655,79 @@ mod tests {
         let bytes = res.into_body().collect().await.unwrap().to_bytes();
         let val: Value = serde_json::from_slice(&bytes).unwrap();
         assert!(val["resourceSpans"].is_array());
+    }
+
+    #[tokio::test]
+    async fn authenticates_oidc_jwt_and_enforces_sso_org_role_mapping() {
+        let tmp = tempdir().unwrap();
+        let secret = "v08-oidc-test-secret";
+        let auth = AuthConfig {
+            oidc_issuer: Some("https://sso.ptechstack.dev".to_string()),
+            oidc_audience: Some("ptechstack-team".to_string()),
+            oidc_hmac_secret: Some(secret.to_string()),
+            github_client_id: Some("gh-client-demo".to_string()),
+            sso_role_map: parse_role_map("team-reviewers=reviewer,team-devs=developer"),
+            ..Default::default()
+        };
+        let state = Arc::new(ApiState::with_config(tmp.path().to_path_buf(), auth, None));
+        let app = build_router(state);
+
+        // 1. Auth providers endpoint exposes OIDC & GitHub OAuth URL
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/auth/providers")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let bytes = res.into_body().collect().await.unwrap().to_bytes();
+        let providers: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(providers["oidc"]["enabled"], true);
+        assert_eq!(providers["github_oauth"]["enabled"], true);
+
+        // 2. Unauthenticated request is rejected with 401
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/auth/whoami")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+
+        // 3. Valid OIDC JWT resolves identity & Reviewer role via /api/auth/whoami
+        let token = sign_test_hs256_jwt(
+            &json!({
+                "sub": "gh|trannhatphi",
+                "email": "phi@example.com",
+                "iss": "https://sso.ptechstack.dev",
+                "aud": "ptechstack-team",
+                "exp": Utc::now().timestamp() + 600,
+                "groups": ["team-reviewers"]
+            }),
+            secret,
+        );
+        let res = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/auth/whoami")
+                    .header("authorization", format!("Bearer {token}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let bytes = res.into_body().collect().await.unwrap().to_bytes();
+        let me: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(me["identity"]["subject"], "gh|trannhatphi");
+        assert_eq!(me["identity"]["role"], "reviewer");
     }
 }

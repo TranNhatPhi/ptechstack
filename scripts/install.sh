@@ -71,11 +71,17 @@ fi
 mkdir -p "$INSTALL_DIR"
 tar -xzf "$TMP_DIR/$ARTIFACT" -C "$TMP_DIR"
 install -m 755 "$TMP_DIR/ptechstack" "$INSTALL_DIR/ptechstack"
+if [ -f "$TMP_DIR/ptechstack-api" ]; then
+  install -m 755 "$TMP_DIR/ptechstack-api" "$INSTALL_DIR/ptechstack-api"
+fi
 
 echo ""
 echo "Installed ptechstack to $INSTALL_DIR/ptechstack"
+if [ -f "$INSTALL_DIR/ptechstack-api" ]; then
+  echo "Installed ptechstack-api to $INSTALL_DIR/ptechstack-api"
+fi
 case ":$PATH:" in
   *":$INSTALL_DIR:"*) ;;
   *) echo "Add to PATH: export PATH=\"$INSTALL_DIR:\$PATH\"" ;;
 esac
-echo "Next: ptechstack init && ptechstack install github:$REPO --subdir registry && ptechstack sync --compact && ptechstack budget"
+echo "Next: ptechstack doctor --fix && ptechstack budget"

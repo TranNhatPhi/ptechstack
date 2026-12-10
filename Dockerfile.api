@@ -1,0 +1,22 @@
+# Multi-stage pure-Rust Dockerfile for Ptechstack Team REST API (`ptechstack-api`)
+FROM rust:1.85-slim-bookworm AS builder
+
+WORKDIR /src
+COPY Cargo.toml ./
+COPY crates ./crates
+COPY apps ./apps
+
+RUN cargo build --release -p ptechstack-api
+
+FROM debian:bookworm-slim
+
+WORKDIR /workspace
+COPY --from=builder /src/target/release/ptechstack-api /usr/local/bin/ptechstack-api
+
+ENV PTECHSTACK_ROOT=/workspace \
+    PTECHSTACK_API_HOST=0.0.0.0 \
+    PTECHSTACK_API_PORT=8080
+
+EXPOSE 8080
+
+ENTRYPOINT ["/usr/local/bin/ptechstack-api"]

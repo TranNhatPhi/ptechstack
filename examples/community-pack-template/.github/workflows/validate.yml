@@ -11,7 +11,7 @@ jobs:
     name: Validate Pack Structure
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Install ptechstack CLI
         run: curl -fsSL https://raw.githubusercontent.com/TranNhatPhi/ptechstack/main/scripts/install.sh | bash
       - name: Validate pack manifest, skills, workflows, and policies

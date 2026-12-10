@@ -11,10 +11,10 @@ jobs:
     name: Registry & Schema Conformance
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: "24"
       - name: Validate registry, schemas, and example packs
         run: node tests/conformance/validate-registry.mjs
       - name: Run Dual-Transport MCP Server protocol tests (stdio + HTTP)
@@ -28,7 +28,7 @@ jobs:
     name: Rust Build, Test & CLI Validate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -44,10 +44,11 @@ jobs:
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-nextjs-pack
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-python-ai-pack
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-rust-pack
-      - name: Smoke-test RBAC, Evaluation, and OTLP Telemetry CLI gates
+      - name: Smoke-test RBAC, Evaluation, Doctor, and OTLP Telemetry CLI gates
         run: |
           cargo run -p ptechstack-cli -- rbac --role reviewer --action approve-task
           cargo run -p ptechstack-cli -- eval --json
+          cargo run -p ptechstack-cli -- doctor --json
           cargo run -p ptechstack-cli -- telemetry --limit 10
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings

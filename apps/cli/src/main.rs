@@ -305,6 +305,17 @@ enum Commands {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+
+    /// Diagnose workspace setup, token overhead, adapter parity, and auto-fix toward Grade A (100/100)
+    Doctor {
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        /// Automatically initialize missing config and run compact Progressive Disclosure sync
+        #[arg(long)]
+        fix: bool,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -478,6 +489,7 @@ fn main() -> Result<()> {
         Commands::Audit { path, limit, json } => cmd_audit(&path, limit, json),
         Commands::Rbac { role, action, path } => cmd_rbac(&path, role.into(), action.into()),
         Commands::Telemetry { path, limit, out } => cmd_telemetry(&path, limit, out),
+        Commands::Doctor { path, fix, json } => cmd_doctor(&path, fix, json),
     }
 }
 
@@ -1137,6 +1149,155 @@ fn cmd_telemetry(root: &Path, limit: usize, out: Option<PathBuf>) -> Result<()> 
         println!("Exported OTLP/JSON traces to {}", dest.display());
     } else {
         println!("{pretty}");
+    }
+    Ok(())
+}
+
+fn cmd_doctor(root: &Path, fix: bool, as_json: bool) -> Result<()> {
+    let mut actions_taken: Vec<String> = Vec::new();
+
+    if fix {
+        let cfg_path = root.join("ptechstack.yaml");
+        if !cfg_path.is_file() {
+            let seed = root.join("registry");
+            let from_reg = if seed.is_dir() { Some(seed) } else { None };
+            cmd_init(root, None, from_reg)?;
+            actions_taken.push("Initialized ptechstack.yaml workspace config".to_string());
+        }
+
+        let adapter_files = [
+            "CLAUDE.md",
+            "GEMINI.md",
+            "AGENTS.md",
+            ".ptechstack/chatgpt/PROJECT_INSTRUCTIONS.md",
+        ];
+        let missing_any = adapter_files.iter().any(|f| !root.join(f).is_file());
+        let budget_pre = BudgetAnalyzer::analyze(root, 800);
+        if missing_any || !budget_pre.warnings.is_empty() {
+            cmd_sync(root, Vec::new(), &SyncOptions { compact: true })?;
+            actions_taken.push(
+                "Synced all 4 AI adapters in Progressive Disclosure compact mode".to_string(),
+            );
+        }
+    }
+
+    let cfg_exists = root.join("ptechstack.yaml").is_file();
+    let config = load_or_default_config(root)?;
+    let mut registry = load_merged_registry(root, &config)?;
+    let root_reg = root.join("registry");
+    if registry.skills.is_empty() && root_reg.is_dir() {
+        registry.merge(Registry::load_from_dir(&root_reg)?);
+    }
+
+    let validation = Validator::validate(&registry);
+    let budget = BudgetAnalyzer::analyze(root, 800);
+    let eval = EvaluationEngine::evaluate_workspace(root, &registry, None);
+
+    let git_ok = Command::new("git")
+        .arg("--version")
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false);
+
+    let adapter_files = [
+        ("Claude Code", "CLAUDE.md"),
+        ("Gemini CLI", "GEMINI.md"),
+        ("OpenAI Codex", "AGENTS.md"),
+        ("ChatGPT Web", ".ptechstack/chatgpt/PROJECT_INSTRUCTIONS.md"),
+    ];
+    let synced_adapters = adapter_files
+        .iter()
+        .filter(|(_, rel)| root.join(rel).is_file())
+        .count();
+
+    let checks = vec![
+        json!({
+            "name": "workspace_config",
+            "status": if cfg_exists { "pass" } else { "warn" },
+            "detail": if cfg_exists {
+                format!("ptechstack.yaml present (project='{}')", config.project_name)
+            } else {
+                "ptechstack.yaml missing — run `ptechstack init` or `ptechstack doctor --fix`".to_string()
+            }
+        }),
+        json!({
+            "name": "registry_health",
+            "status": if !validation.has_errors() && !registry.skills.is_empty() { "pass" } else if validation.has_errors() { "fail" } else { "warn" },
+            "detail": format!(
+                "{} skills, {} workflows, {} policies ({} errors, {} warnings)",
+                registry.skills.len(),
+                registry.workflows.len(),
+                registry.policies.len(),
+                validation.error_count(),
+                validation.warning_count()
+            )
+        }),
+        json!({
+            "name": "cross_ai_adapters",
+            "status": if synced_adapters == 4 { "pass" } else { "warn" },
+            "detail": format!("{synced_adapters}/4 AI adapters synced (Claude, Gemini, Codex, ChatGPT)")
+        }),
+        json!({
+            "name": "token_budget",
+            "status": if !budget.always_on_files.is_empty() && budget.warnings.is_empty() { "pass" } else { "warn" },
+            "detail": format!(
+                "Always-on avg ~{} tokens/turn ({:.1}% saved vs monolithic baseline)",
+                budget.average_always_on_tokens, budget.estimated_savings_percent
+            )
+        }),
+        json!({
+            "name": "git_cli",
+            "status": if git_ok { "pass" } else { "warn" },
+            "detail": if git_ok {
+                "git CLI available for community packs & isolated worktrees"
+            } else {
+                "git CLI not found on PATH (required for `ptechstack install github:...` and worktrees)"
+            }
+        }),
+    ];
+
+    if as_json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({
+                "grade": eval.grade,
+                "score": eval.total_score,
+                "max_score": eval.max_score,
+                "actions_taken": actions_taken,
+                "checks": checks,
+                "recommendations": eval.recommendations
+            }))?
+        );
+        return Ok(());
+    }
+
+    println!(
+        "Ptechstack Doctor — Grade {} ({}/{})",
+        eval.grade, eval.total_score, eval.max_score
+    );
+    println!("=========================================");
+    for item in &checks {
+        let status = item["status"].as_str().unwrap_or("warn").to_uppercase();
+        let name = item["name"].as_str().unwrap_or("");
+        let detail = item["detail"].as_str().unwrap_or("");
+        println!("  [{status:<4}] {name:<18} {detail}");
+    }
+    if !actions_taken.is_empty() {
+        println!("\nAuto-fix actions applied:");
+        for act in &actions_taken {
+            println!("  + {act}");
+        }
+    }
+    if !eval.recommendations.is_empty() {
+        println!("\nHow to reach Grade A (100/100):");
+        for rec in &eval.recommendations {
+            println!("  * {rec}");
+        }
+        if !fix {
+            println!("  * Tip: run `ptechstack doctor --fix` to apply safe defaults automatically.");
+        }
+    } else {
+        println!("\nWorkspace is healthy and optimized for all 4 AI assistants!");
     }
     Ok(())
 }
