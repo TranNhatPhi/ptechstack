@@ -44,12 +44,10 @@ jobs:
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-nextjs-pack
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-python-ai-pack
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-rust-pack
-          cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-nextjs-pack
-          cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-python-ai-pack
-          cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-rust-pack
-      - name: Smoke-test RBAC and Evaluation CLI gates
+      - name: Smoke-test RBAC, Evaluation, and OTLP Telemetry CLI gates
         run: |
           cargo run -p ptechstack-cli -- rbac --role reviewer --action approve-task
           cargo run -p ptechstack-cli -- eval --json
+          cargo run -p ptechstack-cli -- telemetry --limit 10
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings

@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -130,6 +130,64 @@ impl TelemetryLogger {
         items.reverse();
         items
     }
+
+    /// Exports recorded traces in standard OpenTelemetry OTLP/JSON (`resourceSpans`) format,
+    /// ready to POST directly to an OTel Collector (`/v1/traces`), Jaeger, or Grafana Tempo.
+    pub fn export_otlp_json(&self, service_name: &str, limit: usize) -> Value {
+        let spans: Vec<Value> = self
+            .read_recent_traces(limit)
+            .into_iter()
+            .map(|s| {
+                let end_ns = s.timestamp.timestamp_nanos_opt().unwrap_or(0).max(0) as u64;
+                let dur_ns = s.duration_ms.saturating_mul(1_000_000);
+                let start_ns = end_ns.saturating_sub(dur_ns);
+                let mut attrs = vec![json!({
+                    "key": "ptechstack.actor",
+                    "value": { "stringValue": s.actor }
+                })];
+                if let Some(obj) = s.attributes.as_object() {
+                    for (k, v) in obj {
+                        let val_obj = if let Some(sv) = v.as_str() {
+                            json!({ "stringValue": sv })
+                        } else if let Some(iv) = v.as_i64() {
+                            json!({ "intValue": iv.to_string() })
+                        } else if let Some(bv) = v.as_bool() {
+                            json!({ "boolValue": bv })
+                        } else {
+                            json!({ "stringValue": v.to_string() })
+                        };
+                        attrs.push(json!({ "key": k, "value": val_obj }));
+                    }
+                }
+                let status_code = if s.status.eq_ignore_ascii_case("ok") { 1 } else { 2 };
+                json!({
+                    "traceId": s.trace_id,
+                    "spanId": s.span_id,
+                    "name": s.name,
+                    "kind": 1,
+                    "startTimeUnixNano": start_ns.to_string(),
+                    "endTimeUnixNano": end_ns.to_string(),
+                    "attributes": attrs,
+                    "status": { "code": status_code, "message": s.status }
+                })
+            })
+            .collect();
+
+        json!({
+            "resourceSpans": [{
+                "resource": {
+                    "attributes": [
+                        { "key": "service.name", "value": { "stringValue": service_name } },
+                        { "key": "telemetry.sdk.name", "value": { "stringValue": "ptechstack" } }
+                    ]
+                },
+                "scopeSpans": [{
+                    "scope": { "name": "ptechstack-workflow", "version": env!("CARGO_PKG_VERSION") },
+                    "spans": spans
+                }]
+            }]
+        })
+    }
 }
 
 fn append_jsonl<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
@@ -167,5 +225,12 @@ mod tests {
         assert_eq!(traces[0].name, "ptechstack.eval");
         assert_eq!(audits.len(), 1);
         assert_eq!(audits[0].target, "TASK-1");
+
+        let otlp = logger.export_otlp_json("ptechstack", 10);
+        let otlp_spans = otlp["resourceSpans"][0]["scopeSpans"][0]["spans"]
+            .as_array()
+            .unwrap();
+        assert_eq!(otlp_spans.len(), 1);
+        assert_eq!(otlp_spans[0]["name"], "ptechstack.eval");
     }
 }

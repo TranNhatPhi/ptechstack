@@ -229,7 +229,28 @@ ptechstack rbac --role reviewer --action approve-task
 ptechstack audit
 ```
 
-See [`apps/dashboard/README.md`](apps/dashboard/README.md) for REST API endpoints (`/api/overview`, `/api/tasks`, `/api/tasks/:id/approve`, `/api/skills`, `/api/workflows`, `/api/budget`).
+See [`apps/dashboard/README.md`](apps/dashboard/README.md) for local Dashboard API endpoints (`/api/overview`, `/api/tasks`, `/api/tasks/:id/approve`, `/api/skills`, `/api/workflows`, `/api/budget`).
+
+---
+
+## Team Axum REST API, PostgreSQL & OTLP Exporter (v0.7)
+
+Scale from a single machine to a team control plane with the pure-Rust **Axum 0.8 REST API** (`apps/api`), production **PostgreSQL 16 schema** (`migrations/001_initial_schema.sql`), self-hosted **Docker Compose stack**, and **OpenTelemetry OTLP/JSON trace export**:
+
+```bash
+# 1. Export local execution traces in standard OTLP/JSON (Jaeger / Grafana Tempo / OTel Collector)
+ptechstack telemetry --limit 100 --out otlp-traces.json
+
+# 2. Run the pure-Rust Axum Team API with Bearer Auth + 5-Role RBAC
+PTECHSTACK_API_TOKEN="team-secret" cargo run -p ptechstack-api
+# Endpoints: /health, /api/projects, /api/skills, /api/workflows, /api/tasks,
+#            /api/tasks/{id}/approve, /api/evaluations, /api/telemetry/otlp
+
+# 3. Boot self-hosted PostgreSQL 16 + HTTP MCP Server + Web Dashboard
+docker compose up -d
+```
+
+See [`apps/api/README.md`](apps/api/README.md) for the full REST API & RBAC header reference.
 
 ---
 
@@ -257,8 +278,12 @@ See [`examples/community-pack-template/`](examples/community-pack-template/), [`
 ```text
 ptechstack/
 ├── apps/
-│   ├── cli/                          # ptechstack Rust CLI (init, install, sync, validate, verify, task, worktree, budget, mcp, new-pack, list)
-│   └── dashboard/                    # Zero-dependency Local-First Web Dashboard & REST API (5 screens)
+│   ├── api/                          # Pure-Rust Axum 0.8 Team REST API with Bearer auth, RBAC & OTLP export
+│   ├── cli/                          # ptechstack Rust CLI (init, install, sync, validate, verify, task, worktree, budget, mcp, eval, audit, rbac, telemetry)
+│   └── dashboard/                    # Zero-dependency Local-First Web Dashboard & REST API (6 screens)
+├── migrations/
+│   └── 001_initial_schema.sql        # Production PostgreSQL schema (orgs, RBAC, skills, workflows, tasks, evals, audit)
+├── docker-compose.yml                # Self-hosted PostgreSQL 16 + HTTP MCP + Web Dashboard stack
 ├── crates/
 │   ├── ptechstack-core/                  # Provider-agnostic domain models (Skill, Workflow, Policy, Pack, Task, Evidence, Token)
 │   ├── ptechstack-policy/                # Hard policy engine + 5-role RBAC enforcer (Owner, Admin, Developer, Reviewer, Viewer)
@@ -293,8 +318,9 @@ ptechstack/
 - **v0.3 (Done)**: Full **Ptechstack** brand & CLI, Task Contract persistence (`ptechstack task`), Coordinator role routing with enforced independent reviewer across providers, Git worktree isolation (`ptechstack worktree`), **Token Optimization Engine** (`ptechstack sync --compact`, `ptechstack budget`, `ptechstack context-pack`, `--tier quick/standard/strict`), and 5 official community packs.
 - **v0.4 (Done)**: Built-in **Rust MCP Server (`ptechstack mcp`)** + zero-dependency **Dual-Transport HTTP/stdio MCP Server** (`adapters/chatgpt/mcp-server/`) exposing 7 tools, plus **GitHub Pages Landing Page** (`https://trannhatphi.github.io/ptechstack`) with interactive Token Savings Calculator.
 - **v0.5 (Done)**: Zero-dependency **Local-First Web Dashboard & REST API** (`apps/dashboard`) with interactive Overview, Task Monitor & 1-Click Approval, Skill Registry, Workflow Explorer, and Token Budget Analytics.
-- **v0.6 (Current)**: **Evaluation Benchmark Engine** (`crates/ptechstack-eval`, `ptechstack eval --min-score`), **5-Role RBAC** (`ptechstack rbac`), **OpenTelemetry Execution Traces & Audit Logs** (`ptechstack audit`, `.ptechstack/telemetry/*.jsonl`), and the 6th Dashboard view (**Evaluations & Traces**).
-- **v0.7 (Next)**: Cloud Team Registry API (Axum + PostgreSQL), SSO/Org RBAC sync, and live OTLP Collector exporter.
+- **v0.6 (Done)**: **Evaluation Benchmark Engine** (`crates/ptechstack-eval`, `ptechstack eval --min-score`), **5-Role RBAC** (`ptechstack rbac`), **OpenTelemetry Execution Traces & Audit Logs** (`ptechstack audit`, `.ptechstack/telemetry/*.jsonl`), and the 6th Dashboard view (**Evaluations & Traces**).
+- **v0.7 (Current)**: Pure-Rust **Axum Team REST API** (`apps/api`) with Bearer auth + RBAC enforcement, production **PostgreSQL 16 schema** (`migrations/001_initial_schema.sql`), **Docker Compose self-hosting stack**, and **OpenTelemetry OTLP/JSON exporter** (`ptechstack telemetry` & `/api/telemetry/otlp`).
+- **v0.8 (Next)**: Live PostgreSQL persistence backend (`sqlx`) for `apps/api`, OIDC/GitHub OAuth SSO sync, and remote cloud worker runner.
 
 ## Contributing & License
 

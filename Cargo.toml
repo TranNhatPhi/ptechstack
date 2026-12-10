@@ -9,10 +9,11 @@ members = [
     "crates/ptechstack-mcp",
     "crates/ptechstack-eval",
     "apps/cli",
+    "apps/api",
 ]
 
 [workspace.package]
-version = "0.6.0"
+version = "0.7.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/TranNhatPhi/ptechstack"

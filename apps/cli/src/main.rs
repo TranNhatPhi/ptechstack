@@ -294,6 +294,17 @@ enum Commands {
         #[arg(long, default_value = ".")]
         path: PathBuf,
     },
+
+    /// Export OpenTelemetry OTLP/JSON traces (.ptechstack/telemetry/traces.jsonl -> OTLP resourceSpans)
+    Telemetry {
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        #[arg(long, default_value_t = 100)]
+        limit: usize,
+        /// Optional output file path (prints to stdout when omitted)
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -466,6 +477,7 @@ fn main() -> Result<()> {
         } => cmd_eval(&path, task.as_deref(), min_score, json),
         Commands::Audit { path, limit, json } => cmd_audit(&path, limit, json),
         Commands::Rbac { role, action, path } => cmd_rbac(&path, role.into(), action.into()),
+        Commands::Telemetry { path, limit, out } => cmd_telemetry(&path, limit, out),
     }
 }
 
@@ -1110,6 +1122,23 @@ fn cmd_rbac(root: &Path, role: WorkspaceRole, action: RbacAction) -> Result<()> 
             bail!("{err}");
         }
     }
+}
+
+fn cmd_telemetry(root: &Path, limit: usize, out: Option<PathBuf>) -> Result<()> {
+    let config = load_or_default_config(root)?;
+    let telemetry = TelemetryLogger::new(root);
+    let otlp = telemetry.export_otlp_json(&config.project_name, limit);
+    let pretty = serde_json::to_string_pretty(&otlp)?;
+    if let Some(dest) = out {
+        if let Some(parent) = dest.parent().filter(|p| !p.as_os_str().is_empty()) {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(&dest, &pretty)?;
+        println!("Exported OTLP/JSON traces to {}", dest.display());
+    } else {
+        println!("{pretty}");
+    }
+    Ok(())
 }
 
 fn cmd_validate(root: &Path, registry_override: Option<PathBuf>) -> Result<()> {
