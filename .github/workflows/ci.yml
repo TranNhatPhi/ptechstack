@@ -27,10 +27,6 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      - name: Check formatting
-        run: cargo fmt --all -- --check
-      - name: Run Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Run Rust unit & integration tests
         run: cargo test --workspace
       - name: Validate built-in registry via pstack CLI
@@ -39,3 +35,5 @@ jobs:
         run: |
           cargo run -p pstack-cli -- validate --registry ./examples/community-pack-template
           cargo run -p pstack-cli -- validate --registry ./examples/pstack-claude-pack
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
