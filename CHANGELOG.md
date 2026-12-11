@@ -1,6 +1,10 @@
 # Changelog — Ptechstack
 
-All notable milestones of **Ptechstack** from initial release through **v1.0.1**.
+All notable milestones of **Ptechstack** from initial release through **v1.1.0**.
+
+## [1.1.0] — Instant Monolithic Rule Importer (`ptechstack import`)
+- **1-Command Monolithic Rules Importer (`ptechstack import <FILE>`)**: Automatically splits any bloated `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, or `.cursorrules` file into lazy-loaded `SKILL.md` skills, preserves top-level repo invariants, creates a safety backup (`.ptechstack/backups/<file>.bak`), compiles compact Progressive Disclosure indexes across all 4 AI adapters, and prints a real **Before vs. After token savings report**.
+- Supports `--dry-run` (zero-write preview), `--no-sync` (extract only), and `--json` output for scripts/CI.
 
 ## [1.0.1] — NPM / `npx` Distribution & Short Pack Aliases
 - **Zero-Dependency NPM CLI Package (`packages/npm-cli/` → `ptechstack`)**: Install globally via `npm install -g ptechstack` or run directly with `npx ptechstack doctor --fix` / `npx -y ptechstack mcp`. Automatically downloads and SHA-256 verifies all 3 prebuilt native Rust binaries (`ptechstack`, `ptechstack-api`, `ptechstack-worker`) for Windows, macOS (arm64/x64), and Linux.

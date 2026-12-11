@@ -61,5 +61,8 @@ jobs:
           cp -r ./examples/ptechstack-claude-pack /tmp/signed-pack-smoke
           cargo run -p ptechstack-cli -- sign --pack /tmp/signed-pack-smoke --key ci-smoke-secret --key-id ci-key
           cargo run -p ptechstack-cli -- verify-pack --pack /tmp/signed-pack-smoke --key ci-smoke-secret --require-key --json
+          mkdir -p /tmp/import-smoke
+          cp ./README.md /tmp/import-smoke/CLAUDE.md
+          cargo run -p ptechstack-cli -- import /tmp/import-smoke/CLAUDE.md --path /tmp/import-smoke --json
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings

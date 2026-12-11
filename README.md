@@ -106,7 +106,11 @@ Estimated per-turn input token savings:             88.6%
 # Install globally
 npm install -g ptechstack
 
-# Or run immediately without global install
+# Already have a bloated CLAUDE.md or .cursorrules? Auto-split & cut token burn in 1 command:
+npx ptechstack import ./CLAUDE.md --dry-run
+npx ptechstack import ./CLAUDE.md
+
+# Or run diagnostics & auto-fix on any repo
 npx ptechstack doctor --fix
 ```
 
@@ -322,7 +326,7 @@ See [`examples/community-pack-template/`](examples/community-pack-template/), [`
 ptechstack/
 ├── apps/
 │   ├── api/                          # Pure-Rust Axum 0.8 Team REST API (PostgreSQL, OIDC/GitHub SSO, RBAC, Workers & OTLP)
-│   ├── cli/                          # ptechstack Rust CLI (init, add/install, sync, doctor, sign, verify-pack, validate, verify, task, worktree, budget, mcp, eval, audit, rbac, telemetry)
+│   ├── cli/                          # ptechstack Rust CLI (init, import, add/install, sync, doctor, sign, verify-pack, validate, verify, task, worktree, budget, mcp, eval, audit, rbac, telemetry)
 │   ├── worker/                       # Pure-Rust Remote Cloud Worker runner with hard PolicyEngine command guardrails
 │   └── dashboard/                    # Zero-dependency Local-First Web Dashboard & REST API (7 screens + Marketplace & Workers)
 ├── extensions/
@@ -376,7 +380,8 @@ ptechstack/
 - **v0.8 (Done)**: Live **PostgreSQL persistence** (`tokio-postgres`) in `apps/api`, **OIDC JWT (HS256) & GitHub OAuth SSO** with org-group RBAC sync (`/api/auth/providers`, `/api/auth/whoami`), **`ptechstack doctor --fix`** one-command workspace optimizer, `Dockerfile.api` + dual binary releases (`ptechstack` + `ptechstack-api`), and Node 24 native GitHub Actions.
 - **v0.9 (Done)**: Pure-Rust **Remote Cloud Worker (`apps/worker` / `ptechstack-worker`)** with hard PolicyEngine command guardrails & job queue API, **VS Code / Cursor / Windsurf Extension (`extensions/vscode/`)**, **7th Dashboard screen (Team Skill Marketplace + Remote Workers)**, and triple binary releases (`ptechstack` + `ptechstack-api` + `ptechstack-worker`).
 - **v1.0.0 GA (Done)**: **Cryptographic Community Pack Signing** (`ptechstack sign` / `ptechstack verify-pack`), **Production Kubernetes Helm Chart** (`deploy/helm/ptechstack/`), **JetBrains IDE Plugin** (`extensions/jetbrains/`), full [`CHANGELOG.md`](CHANGELOG.md), and 7 automated CI verification suites.
-- **v1.0.1 (Current)**: Official **NPM / `npx` distribution** (`npm install -g ptechstack`, `npx ptechstack doctor --fix`, `npx -y ptechstack mcp`), short stack aliases (`ptechstack add core|claude|nextjs|python-ai|rust`), automated NPM release publishing, and 8 CI verification suites.
+- **v1.0.1 (Done)**: Official **NPM / `npx` distribution** (`npm install -g ptechstack`, `npx ptechstack doctor --fix`, `npx -y ptechstack mcp`), short stack aliases (`ptechstack add core|claude|nextjs|python-ai|rust`), automated NPM release publishing, and 8 CI verification suites.
+- **v1.1.0 (Current)**: **`ptechstack import <CLAUDE.md|.cursorrules>`** — 1-command automatic converter that splits existing monolithic rule files into lazy-loaded `SKILL.md` skills with safety backups, `--dry-run` preview, and live **Before vs. After token savings report**.
 
 ## Contributing & License
 

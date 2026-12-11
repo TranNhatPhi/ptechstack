@@ -16,6 +16,7 @@ packages/npm-cli/vendor/
 .ptechstack/worktrees/
 .ptechstack/telemetry/
 .ptechstack/evaluations/
+.ptechstack/backups/
 
 # OS / Editor
 .DS_Store

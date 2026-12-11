@@ -9,7 +9,8 @@ use ptechstack_eval::EvaluationEngine;
 use ptechstack_mcp::McpServer;
 use ptechstack_policy::{RbacAction, RbacEnforcer, WorkspaceRole};
 use ptechstack_registry::{
-    sign_pack_dir, verify_pack_dir, write_pack_signature, Registry, ValidationSeverity, Validator,
+    plan_monolithic_import, sign_pack_dir, verify_pack_dir, write_imported_skills,
+    write_pack_signature, Registry, ValidationSeverity, Validator,
 };
 use ptechstack_workflow::{
     BudgetAnalyzer, ContextPacker, Coordinator, EvidenceVerifier, TaskStore, TelemetryLogger,
@@ -345,6 +346,22 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
+
+    /// Import an existing monolithic CLAUDE.md / GEMINI.md / AGENTS.md / .cursorrules into lazy-loaded skills and show Before/After token savings
+    Import {
+        /// Path to the existing monolithic rule file (e.g. CLAUDE.md or .cursorrules)
+        file: PathBuf,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        /// Preview extracted skills and estimated token savings without modifying any files
+        #[arg(long)]
+        dry_run: bool,
+        /// Extract skills into .ptechstack/registry without overwriting root adapter files yet
+        #[arg(long)]
+        no_sync: bool,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -526,6 +543,13 @@ fn main() -> Result<()> {
             require_key,
             json,
         } => cmd_verify_pack(&pack, key, require_key, json),
+        Commands::Import {
+            file,
+            path,
+            dry_run,
+            no_sync,
+            json,
+        } => cmd_import(&path, &file, dry_run, no_sync, json),
     }
 }
 
@@ -1392,6 +1416,177 @@ fn cmd_verify_pack(
         bail!(
             "Pack verification failed with {} error(s).",
             report.errors.len()
+        );
+    }
+    Ok(())
+}
+
+fn cmd_import(
+    root: &Path,
+    file: &Path,
+    dry_run: bool,
+    no_sync: bool,
+    as_json: bool,
+) -> Result<()> {
+    let src_path = if file.is_absolute() || file.is_file() {
+        file.to_path_buf()
+    } else {
+        root.join(file)
+    };
+    if !src_path.is_file() {
+        bail!(
+            "Rule file '{}' not found. Pass a valid file such as `ptechstack import ./CLAUDE.md`.",
+            src_path.display()
+        );
+    }
+
+    let raw = fs::read_to_string(&src_path)
+        .with_context(|| format!("Failed to read {}", src_path.display()))?;
+    let plan = plan_monolithic_import(&src_path, &raw);
+    if plan.skills.is_empty() {
+        bail!(
+            "No importable content found in '{}'.",
+            src_path.display()
+        );
+    }
+
+    let mut backup_path: Option<PathBuf> = None;
+    let mut written_count = 0usize;
+
+    let after_tokens = if dry_run {
+        // Estimate compact Progressive Disclosure root index tokens (preamble invariants + ~22 tokens/skill row)
+        let inv_tokens: usize = plan
+            .invariants
+            .iter()
+            .map(|r| r.len().div_ceil(4) + 2)
+            .sum();
+        180 + inv_tokens + plan.skills.len() * 22
+    } else {
+        // 1. Save safety backup of the original monolithic file
+        let backup_dir = root.join(".ptechstack").join("backups");
+        fs::create_dir_all(&backup_dir)?;
+        let fname = src_path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("rules.md");
+        let bak = backup_dir.join(format!("{fname}.bak"));
+        fs::write(&bak, &raw)?;
+        backup_path = Some(bak);
+
+        // 2. Ensure ptechstack.yaml exists and preserve extracted top-level invariants
+        let mut config = load_or_default_config(root)?;
+        if config.project_name == "my-project" {
+            if let Some(dir_name) = root
+                .canonicalize()
+                .ok()
+                .and_then(|p| p.file_name().map(|s| s.to_string_lossy().to_string()))
+            {
+                config.project_name = dir_name;
+            }
+        }
+        for inv in &plan.invariants {
+            if !config.project_rules.iter().any(|existing| existing == inv) {
+                config.project_rules.push(inv.clone());
+            }
+        }
+        let cfg_path = root.join("ptechstack.yaml");
+        fs::write(&cfg_path, serde_yaml::to_string(&config)?)?;
+
+        // 3. Write extracted lazy-loaded SKILL.md files into project registry
+        let reg_dir = root.join(&config.registry_dir);
+        let written = write_imported_skills(&reg_dir, &plan.skills)?;
+        written_count = written.len();
+
+        // 4. Compile compact Progressive Disclosure root indexes across all 4 AI adapters
+        if !no_sync {
+            let merged = load_merged_registry(root, &config)?;
+            let opts = SyncOptions { compact: true };
+            for target in &config.adapters {
+                let adapter = adapter_for(*target);
+                let _ = adapter.sync_with_options(root, &config, &merged, &opts)?;
+            }
+            let budget = BudgetAnalyzer::analyze(root, 800);
+            budget.average_always_on_tokens
+        } else {
+            let inv_tokens: usize = plan
+                .invariants
+                .iter()
+                .map(|r| r.len().div_ceil(4) + 2)
+                .sum();
+            180 + inv_tokens + plan.skills.len() * 22
+        }
+    };
+
+    let savings_percent = if plan.before_tokens > after_tokens && plan.before_tokens > 0 {
+        ((plan.before_tokens - after_tokens) as f64 / plan.before_tokens as f64) * 100.0
+    } else {
+        0.0
+    };
+
+    if as_json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({
+                "source_file": src_path,
+                "dry_run": dry_run,
+                "synced": !dry_run && !no_sync,
+                "backup_path": backup_path,
+                "before_tokens": plan.before_tokens,
+                "after_tokens": after_tokens,
+                "savings_percent": (savings_percent * 10.0).round() / 10.0,
+                "invariants_preserved": plan.invariants.len(),
+                "skills_extracted": plan.skills.len(),
+                "skills_written": written_count,
+                "skills": plan.skills.iter().map(|s| json!({
+                    "name": s.name,
+                    "title": s.title,
+                    "category": s.category,
+                    "read_only": s.read_only,
+                    "estimated_tokens": s.estimated_tokens
+                })).collect::<Vec<_>>()
+            }))?
+        );
+        return Ok(());
+    }
+
+    println!("Ptechstack Import — Monolithic Rules -> Progressive Disclosure");
+    println!("================================================================");
+    println!("Source file:    {}", src_path.display());
+    if dry_run {
+        println!("Mode:           DRY RUN (no files modified)");
+    } else if let Some(bak) = &backup_path {
+        println!("Backup saved:   {}", bak.display());
+    }
+    println!(
+        "Extracted:      {} lazy-loaded skill(s), {} root invariant(s)",
+        plan.skills.len(),
+        plan.invariants.len()
+    );
+    for s in &plan.skills {
+        let mode = if s.read_only { "RO" } else { "RW" };
+        println!(
+            "  - {:<36} (~{:>4} tokens, {}, {})",
+            s.name, s.estimated_tokens, mode, s.category
+        );
+    }
+    println!();
+    println!(
+        "Before (monolithic always-on):  ~{:>5} tokens/turn",
+        plan.before_tokens
+    );
+    println!(
+        "After  (compact root index):    ~{:>5} tokens/turn",
+        after_tokens
+    );
+    println!(
+        "Estimated per-turn savings:      {:>5.1}%",
+        savings_percent
+    );
+    if !dry_run && !no_sync {
+        println!("\nSynced compact Progressive Disclosure indexes to Claude Code, Gemini CLI, Codex & ChatGPT Web!");
+    } else if dry_run {
+        println!(
+            "\nRe-run without `--dry-run` to extract skills and optimize all 4 AI adapters automatically."
         );
     }
     Ok(())

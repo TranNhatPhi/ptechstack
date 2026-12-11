@@ -7,7 +7,11 @@ Installs all 3 prebuilt native Rust binaries (`ptechstack`, `ptechstack-api`, `p
 ## Quick Start
 
 ```bash
-# Try instantly without global install
+# Already have a bloated CLAUDE.md or .cursorrules? Split into lazy skills in 1 command:
+npx ptechstack import ./CLAUDE.md --dry-run
+npx ptechstack import ./CLAUDE.md
+
+# Or diagnose & auto-fix any repo
 npx ptechstack doctor --fix
 npx ptechstack budget
 
