@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ptechstack — Multi-AI Engineering Workflow Platform &amp; Token Optimization CLI</title>
-  <meta name="description" content="Cut ~88% of always-on AI token bloat. One-source-of-truth Rust CLI, Progressive Disclosure compiler, and MCP server for Claude Code, Gemini CLI, Codex, and ChatGPT Web." />
-  <meta property="og:title" content="Ptechstack — Multi-AI Engineering Workflow Platform" />
-  <meta property="og:description" content="Cut ~88.6% of always-on AI input token bloat. Sync Agent Skills, hard safety policies, and MCP tools across Claude Code, Gemini CLI, Codex, and ChatGPT Web." />
+  <title>Ptechstack — Multi-AI Engineering Workflow Hub, Open Marketplace &amp; Token Optimizer</title>
+  <meta name="description" content="Cut ~88% of always-on AI token bloat. Pure-Rust One Core CLI, 7+ AI Platforms, Pluggable Custom Adapters, Open Community Marketplace, and Dual-Transport MCP Server." />
+  <meta property="og:title" content="Ptechstack v1.4 — Multi-AI Ecosystem Hub &amp; Token Optimization CLI" />
+  <meta property="og:description" content="Cut ~88.6% of always-on AI input token bloat. Sync Agent Skills, hard safety policies, cross-AI handoff packets, and 8 MCP tools across 7+ AI coding platforms." />
   <meta property="og:image" content="https://trannhatphi.github.io/ptechstack/images/banner.jpg" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -18,10 +18,11 @@
         <span>Ptechstack</span>
       </a>
       <nav class="nav-links">
-        <a href="#calculator">Token Calculator</a>
-        <a href="#adapters">4 AI Adapters</a>
-        <a href="#mcp">MCP Server</a>
-        <a href="#packs">Community Packs</a>
+        <a href="#calculator">Calculator</a>
+        <a href="#adapters">7+ Adapters</a>
+        <a href="#adapter-builder">Adapter Builder</a>
+        <a href="#mcp">MCP (8 Tools)</a>
+        <a href="#packs">Open Marketplace</a>
         <a href="https://github.com/TranNhatPhi/ptechstack" target="_blank" rel="noopener">GitHub</a>
       </nav>
       <a class="btn btn-primary" href="https://github.com/TranNhatPhi/ptechstack" target="_blank" rel="noopener">
@@ -34,31 +35,33 @@
     <!-- Hero -->
     <section class="hero" style="border-top:none;">
       <div class="container">
-        <div class="pill">v0.4.0 · Pure Rust CLI + Built-in MCP Server · MIT License</div>
+        <div class="pill">v1.4.0 · One Rust Core · 7+ AI Platforms · Open Marketplace · MIT License</div>
         <h1>
           Stop burning <span class="gradient-text">88% of your AI tokens</span> on bloated rules &amp; tool lock-in.
         </h1>
         <p class="hero-sub">
-          Write Agent Skills, workflows, and hard safety policies <strong>once</strong>. Ptechstack compiles ultra-lean Progressive Disclosure indexes to <strong>Claude Code</strong>, <strong>Gemini CLI</strong>, <strong>OpenAI Codex</strong>, and <strong>ChatGPT Web</strong> — with token budget auditing, isolated Git worktrees, and a built-in MCP server.
+          Write Agent Skills, workflows, and hard safety policies <strong>once</strong>. Ptechstack compiles ultra-lean Progressive Disclosure indexes to <strong>Claude Code</strong>, <strong>Gemini CLI</strong>, <strong>OpenAI Codex</strong>, <strong>ChatGPT Web</strong>, <strong>Cursor</strong>, <strong>GitHub Copilot</strong>, <strong>Windsurf</strong> — plus any external AI tool via declarative YAML adapters.
         </p>
 
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#calculator">Calculate Your Savings</a>
-          <a class="btn btn-outline" href="https://github.com/TranNhatPhi/ptechstack" target="_blank" rel="noopener">View Source on GitHub</a>
-          <a class="btn btn-outline" href="https://github.com/TranNhatPhi/ptechstack-pack-template" target="_blank" rel="noopener">Create a Custom Pack</a>
+          <a class="btn btn-primary" href="#packs">Explore Open Marketplace</a>
+          <a class="btn btn-outline" href="#calculator">Calculate Token Savings</a>
+          <a class="btn btn-outline" href="#adapter-builder">Build Custom Adapter</a>
+          <a class="btn btn-outline" href="https://www.npmjs.com/package/ptechstack" target="_blank" rel="noopener">NPM Package</a>
         </div>
 
         <!-- 1-Line Install Switcher -->
         <div class="install-box">
           <div class="install-tabs" role="tablist">
             <button class="tab-btn active" data-install="npm" type="button">NPM / npx</button>
-            <button class="tab-btn" data-install="windows" type="button">Windows (PowerShell)</button>
-            <button class="tab-btn" data-install="unix" type="button">macOS &amp; Linux</button>
-            <button class="tab-btn" data-install="mcp" type="button">Claude Code MCP</button>
-            <button class="tab-btn" data-install="quickstart" type="button">Quick Start</button>
+            <button class="tab-btn" data-install="import" type="button">Import CLAUDE.md</button>
+            <button class="tab-btn" data-install="action" type="button">GitHub Action</button>
+            <button class="tab-btn" data-install="mcp" type="button">Rust MCP (stdio/HTTP)</button>
+            <button class="tab-btn" data-install="windows" type="button">Windows</button>
+            <button class="tab-btn" data-install="unix" type="button">macOS / Linux</button>
           </div>
           <div class="install-cmd-row">
-            <code id="install-cmd">npm install -g ptechstack</code>
+            <code id="install-cmd">npx -y ptechstack doctor --fix</code>
             <button class="copy-btn" id="copy-install-btn" type="button">Copy</button>
           </div>
         </div>
@@ -70,16 +73,16 @@
             <div class="stat-label">Measured always-on input tokens/turn (<code>~3,316</code> → <code>~377</code>)</div>
           </div>
           <div class="stat-card">
-            <div class="stat-value">7 AIs</div>
-            <div class="stat-label">Native sync for Claude, Gemini, Codex, ChatGPT, Cursor, Copilot &amp; Windsurf</div>
+            <div class="stat-value">7+ AIs</div>
+            <div class="stat-label">7 native platforms + pluggable YAML adapters (Cline, Aider, Zed...)</div>
           </div>
           <div class="stat-card">
-            <div class="stat-value">7 Tools</div>
-            <div class="stat-label">Dual-transport MCP server (native Rust stdio + HTTP endpoint)</div>
+            <div class="stat-value">8 Tools</div>
+            <div class="stat-label">Pure-Rust MCP server (<code>stdio</code> &amp; <code>--http</code>) + typed handoff packets</div>
           </div>
           <div class="stat-card">
-            <div class="stat-value">0 Deps</div>
-            <div class="stat-label">Single static binary for Windows, macOS &amp; Linux + SHA-256</div>
+            <div class="stat-value">Open Hub</div>
+            <div class="stat-label">Community-first <code>marketplace/index.json</code> + signed packs + GitHub Action</div>
           </div>
         </div>
       </div>
@@ -91,7 +94,7 @@
         <div class="sec-kicker">Interactive Benchmark</div>
         <h2 class="sec-title">Token &amp; API Cost Savings Calculator</h2>
         <p class="sec-desc">
-          Monolithic <code>CLAUDE.md</code> / prompt packs load every checklist on <em>every single chat turn</em>. Adjust your team setup below to estimate how many always-on tokens and USD/year Ptechstack Progressive Disclosure saves.
+          Monolithic <code>CLAUDE.md</code> / <code>.cursorrules</code> files load every checklist on <em>every single chat turn</em>. Adjust your team setup below — or test your real repo instantly with <code>npx ptechstack import ./CLAUDE.md --dry-run</code>.
         </p>
 
         <div class="calc-grid">
@@ -181,13 +184,13 @@
       </div>
     </section>
 
-    <!-- 4 AI Adapter Output Explorer -->
+    <!-- 7+ AI Adapter Output Explorer -->
     <section id="adapters">
       <div class="container">
-        <div class="sec-kicker">One Source of Truth</div>
-        <h2 class="sec-title">Native Sync Across All 7 AI Platforms</h2>
+        <div class="sec-kicker">Interoperability · Zero Lock-In</div>
+        <h2 class="sec-title">Native Sync Across All 7 AI Platforms (+ Custom Adapters)</h2>
         <p class="sec-desc">
-          Run <code>ptechstack sync --compact</code> once. Every developer on your team gets native Progressive Disclosure files for their favorite AI coding tool in complete parity.
+          Run <code>ptechstack sync --compact</code> once. Every developer on your team gets native Progressive Disclosure files for their favorite AI coding tool — plus any custom YAML adapter under <code>.ptechstack/adapters/</code>.
         </p>
 
         <div class="panel">
@@ -199,6 +202,7 @@
             <button class="tab-btn" data-adapter="copilot" type="button">GitHub Copilot</button>
             <button class="tab-btn" data-adapter="windsurf" type="button">Windsurf</button>
             <button class="tab-btn" data-adapter="chatgpt" type="button">ChatGPT Web + MCP</button>
+            <button class="tab-btn" data-adapter="custom" type="button">Custom YAML</button>
           </div>
           <pre class="code-preview" id="adapter-preview"></pre>
         </div>
@@ -209,13 +213,70 @@
       </div>
     </section>
 
-    <!-- Built-in MCP Server -->
+    <!-- Interactive Custom Adapter YAML Builder -->
+    <section id="adapter-builder">
+      <div class="container">
+        <div class="sec-kicker">Open Ecosystem · Zero Core Fork</div>
+        <h2 class="sec-title">Interactive Custom Adapter YAML Builder</h2>
+        <p class="sec-desc">
+          Support <strong>Cline, Aider, Zed, Amazon Q, Continue.dev</strong>, or any internal AI agent without touching Rust. Pick a preset or customize the paths below, save to <code>.ptechstack/adapters/&lt;id&gt;.yaml</code>, and run <code>ptechstack sync --compact</code>.
+        </p>
+
+        <div class="builder-grid">
+          <div class="panel">
+            <div class="filter-pills" style="margin-bottom:18px;">
+              <button class="filter-pill active" data-preset="cline" type="button">Cline / Roo Code</button>
+              <button class="filter-pill" data-preset="aider" type="button">Aider CLI</button>
+              <button class="filter-pill" data-preset="zed" type="button">Zed Assistant</button>
+              <button class="filter-pill" data-preset="amazonq" type="button">Amazon Q</button>
+              <button class="filter-pill" data-preset="continue" type="button">Continue.dev</button>
+            </div>
+
+            <div class="field-group">
+              <label for="cb-id">Adapter ID (kebab-case)</label>
+              <input class="field-input" id="cb-id" type="text" value="cline" />
+            </div>
+            <div class="field-group">
+              <label for="cb-name">Display Name</label>
+              <input class="field-input" id="cb-name" type="text" value="Cline / Roo Code" />
+            </div>
+            <div class="field-group">
+              <label for="cb-root">Root Compact Index Path (relative)</label>
+              <input class="field-input" id="cb-root" type="text" value=".clinerules/00-ptechstack-core.md" />
+            </div>
+            <div class="field-group">
+              <label for="cb-skills">Lazy Skills Directory (relative)</label>
+              <input class="field-input" id="cb-skills" type="text" value=".clinerules/skills" />
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label for="cb-pattern">Skill Filename Pattern (<code>{name}</code>)</label>
+              <input class="field-input" id="cb-pattern" type="text" value="{name}.md" />
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="control-header" style="margin-bottom:0;">
+              <span id="cb-filename">.ptechstack/adapters/cline.yaml</span>
+              <span>Declarative Manifest</span>
+            </div>
+            <pre class="code-preview" id="cb-yaml-output"></pre>
+            <div class="builder-actions">
+              <button class="btn btn-primary" id="cb-copy-btn" type="button">Copy YAML</button>
+              <button class="btn btn-outline" id="cb-download-btn" type="button">Download .yaml</button>
+              <a class="btn btn-outline" href="https://github.com/TranNhatPhi/ptechstack/tree/main/examples/custom-adapters" target="_blank" rel="noopener">View Examples →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Built-in MCP Server (8 Tools) -->
     <section id="mcp">
       <div class="container">
-        <div class="sec-kicker">Model Context Protocol (v0.4)</div>
-        <h2 class="sec-title">Built-In Dual-Transport MCP Server</h2>
+        <div class="sec-kicker">One Core · Model Context Protocol (v1.4)</div>
+        <h2 class="sec-title">Built-In Pure-Rust Dual-Transport MCP Server (8 Tools)</h2>
         <p class="sec-desc">
-          Connect any MCP-compatible AI client directly to your repository's skills, workflows, token budget, and verifiable review gates via <code>ptechstack mcp</code> (native Rust stdio) or HTTP endpoint (<code>--http --port 8787</code>).
+          Connect any MCP-compatible AI client directly to your repository's skills, token budget, review gates, and typed cross-AI handoff packets via <code>ptechstack mcp</code> (stdio) or <code>ptechstack mcp --http --port 8787</code> (native Rust HTTP).
         </p>
 
         <div class="panel" style="overflow-x:auto;">
@@ -230,10 +291,11 @@
               <tr><td><code>ptechstack.get_project_context</code></td><td>Returns compact Progressive Disclosure index (rules, skill index, workflows, policies)</td></tr>
               <tr><td><code>ptechstack.search_skills</code></td><td>Searches skills by keyword and lazily loads matching <code>SKILL.md</code> bodies on demand</td></tr>
               <tr><td><code>ptechstack.get_workflow</code></td><td>Fetches ordered workflow steps, roles, human approval &amp; completion gates</td></tr>
-              <tr><td><code>ptechstack.get_token_budget</code></td><td>Audits always-on rule files vs lazy skill assets and calculates exact % savings</td></tr>
-              <tr><td><code>ptechstack.create_task</code></td><td>Creates a Task Contract &amp; compact packet with adaptive tier (<code>quick</code> / <code>standard</code> / <code>strict</code>)</td></tr>
+              <tr><td><code>ptechstack.get_token_budget</code></td><td>Audits always-on rule files vs lazy skill assets across all 7 AI platforms</td></tr>
+              <tr><td><code>ptechstack.create_task</code></td><td>Creates a Task Contract (auto-capturing <code>pinned_commit_sha</code>) with adaptive tier</td></tr>
               <tr><td><code>ptechstack.get_task_status</code></td><td>Inspects lifecycle state, plan approval, agent assignments, and evidence report</td></tr>
               <tr><td><code>ptechstack.submit_review</code></td><td>Records an independent read-only review verdict into <code>.ptechstack/evidence/</code></td></tr>
+              <tr><td><code>ptechstack.get_handoff_packet</code></td><td>Returns a typed, token-bounded cross-AI handoff packet (<code>pinned_commit_sha</code>, diff stat, check results, <code>next_action</code>)</td></tr>
             </tbody>
           </table>
         </div>
@@ -244,59 +306,41 @@
       </div>
     </section>
 
-    <!-- Official Community Packs -->
+    <!-- Live Searchable Open Community Marketplace -->
     <section id="packs">
       <div class="container">
-        <div class="sec-kicker">Open Ecosystem</div>
-        <h2 class="sec-title">Official Stack Packs &amp; Community Libraries</h2>
+        <div class="sec-kicker">Community First · Live Open Registry</div>
+        <h2 class="sec-title">Open Community Skill &amp; Workflow Marketplace</h2>
         <p class="sec-desc">
-          Install battle-tested engineering packs in one command (validated before registration), or create your own GitHub pack from our official template repository.
+          Powered directly by <a href="https://github.com/TranNhatPhi/ptechstack/blob/main/marketplace/index.json" target="_blank" rel="noopener"><code>marketplace/index.json</code></a> — the same single source of truth used by <code>ptechstack marketplace</code>, the Axum Team API, and the Web Dashboard.
         </p>
 
-        <div class="cards-grid">
-          <div class="pack-card">
-            <div>
-              <h3>Claude Code Pack</h3>
-              <p>Independent subagent regression review, security auditing, and strict read-only guardrails.</p>
-            </div>
-            <div class="pack-cmd">
-              <span>ptechstack install github:TranNhatPhi/ptechstack-claude-pack</span>
-              <button class="copy-btn" data-copy="ptechstack install github:TranNhatPhi/ptechstack-claude-pack" type="button">Copy</button>
-            </div>
+        <div class="market-toolbar">
+          <input class="market-search" id="marketplace-search" type="search" placeholder="Search packs, skills, authors, or tags (e.g. rust, security, nextjs)..." aria-label="Search community packs" />
+          <div class="filter-pills" id="marketplace-filters">
+            <button class="filter-pill active" data-cat="all" type="button">All</button>
+            <button class="filter-pill" data-cat="core" type="button">Core</button>
+            <button class="filter-pill" data-cat="provider-extension" type="button">Provider</button>
+            <button class="filter-pill" data-cat="frontend" type="button">Frontend</button>
+            <button class="filter-pill" data-cat="ai-ml" type="button">AI / ML</button>
+            <button class="filter-pill" data-cat="rust" type="button">Rust</button>
+            <button class="filter-pill" data-cat="template" type="button">Template</button>
           </div>
+          <span class="pack-meta" id="marketplace-count" style="margin:0;">6 packs</span>
+        </div>
 
-          <div class="pack-card">
-            <div>
-              <h3>Next.js &amp; TypeScript Pack</h3>
-              <p>App Router Server/Client boundaries, strict TS types, WCAG a11y/perf review, and <code>.env</code> protection.</p>
-            </div>
-            <div class="pack-cmd">
-              <span>ptechstack install github:TranNhatPhi/ptechstack-nextjs-pack</span>
-              <button class="copy-btn" data-copy="ptechstack install github:TranNhatPhi/ptechstack-nextjs-pack" type="button">Copy</button>
-            </div>
-          </div>
+        <div class="cards-grid" id="marketplace-grid"></div>
 
-          <div class="pack-card">
-            <div>
-              <h3>Python AI &amp; LLM Pack</h3>
-              <p>Eval-driven Pydantic LLM pipelines, bounded token/retry ceilings, and prompt-injection audits.</p>
-            </div>
-            <div class="pack-cmd">
-              <span>ptechstack install github:TranNhatPhi/ptechstack-python-ai-pack</span>
-              <button class="copy-btn" data-copy="ptechstack install github:TranNhatPhi/ptechstack-python-ai-pack" type="button">Copy</button>
-            </div>
+        <div class="market-cta">
+          <div>
+            <strong>Built a skill library or custom AI adapter for your stack?</strong>
+            <p style="font-size:0.86rem; color:var(--text-muted); margin-top:4px;">
+              Scaffold in 10 seconds with <code>npx ptechstack new-pack my-pack</code>, validate with CI, and open a PR to <code>marketplace/index.json</code> — merged packs appear here, in CLI, and in Dashboard automatically.
+            </p>
           </div>
-
-          <div class="pack-card">
-            <div>
-              <h3>Rust Backend &amp; Systems Pack</h3>
-              <p>Zero-unwrap typed errors, async Tokio safety, <code>unsafe</code> proof review, and Clippy gates.</p>
-            </div>
-            <div class="pack-cmd">
-              <span>ptechstack install github:TranNhatPhi/ptechstack-rust-pack</span>
-              <button class="copy-btn" data-copy="ptechstack install github:TranNhatPhi/ptechstack-rust-pack" type="button">Copy</button>
-            </div>
-          </div>
+          <a class="btn btn-primary" href="https://github.com/TranNhatPhi/ptechstack/edit/main/marketplace/index.json" target="_blank" rel="noopener">
+            + Submit Your Pack via PR
+          </a>
         </div>
 
         <div class="diagram-wrap">
@@ -311,8 +355,10 @@
       <p>
         <strong>Ptechstack</strong> — Open-source under the <a href="https://github.com/TranNhatPhi/ptechstack/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a> ·
         <a href="https://github.com/TranNhatPhi/ptechstack" target="_blank" rel="noopener">GitHub</a> ·
-        <a href="https://github.com/TranNhatPhi/ptechstack/releases" target="_blank" rel="noopener">Releases</a> ·
-        <a href="https://github.com/TranNhatPhi/ptechstack/blob/main/COMMUNITY_PACKS.md" target="_blank" rel="noopener">Community Packs</a>
+        <a href="https://www.npmjs.com/package/ptechstack" target="_blank" rel="noopener">NPM</a> ·
+        <a href="https://github.com/TranNhatPhi/ptechstack/blob/main/GOVERNANCE.md" target="_blank" rel="noopener">Governance</a> ·
+        <a href="https://github.com/TranNhatPhi/ptechstack/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a> ·
+        <a href="https://github.com/TranNhatPhi/ptechstack/blob/main/marketplace/index.json" target="_blank" rel="noopener">Marketplace Index</a>
       </p>
     </div>
   </footer>

@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "marketplace/**"
       - "docs/images/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -32,6 +33,7 @@ jobs:
         run: |
           mkdir -p _site/images
           cp site/index.html site/styles.css site/app.js _site/
+          cp marketplace/index.json _site/marketplace.json
           cp docs/images/* _site/images/
 
       - name: Setup Pages
