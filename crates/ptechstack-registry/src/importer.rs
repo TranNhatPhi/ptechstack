@@ -204,14 +204,27 @@ fn is_likely_read_only(lower_title: &str) -> bool {
 }
 
 fn infer_category(lower_title: &str, read_only: bool) -> String {
-    if lower_title.contains("test") || lower_title.contains("verify") || lower_title.contains("qa")
-    {
+    if lower_title.contains("verify") || lower_title.contains("verification") {
+        "verification".to_string()
+    } else if lower_title.contains("test") || lower_title.contains("qa") {
         "testing".to_string()
-    } else if lower_title.contains("debug") || lower_title.contains("troubleshoot") {
-        "debugging".to_string()
-    } else if lower_title.contains("security") || lower_title.contains("audit") {
-        "security".to_string()
-    } else if read_only {
+    } else if lower_title.contains("deploy")
+        || lower_title.contains("ops")
+        || lower_title.contains("ci")
+        || lower_title.contains("docker")
+    {
+        "operations".to_string()
+    } else if lower_title.contains("arch")
+        || lower_title.contains("design")
+        || lower_title.contains("plan")
+    {
+        "architecture".to_string()
+    } else if lower_title.contains("debug")
+        || lower_title.contains("discover")
+        || lower_title.contains("investigat")
+    {
+        "discovery".to_string()
+    } else if read_only || lower_title.contains("security") || lower_title.contains("audit") {
         "review".to_string()
     } else {
         "implementation".to_string()
@@ -270,11 +283,13 @@ Capture command exit codes and output excerpts before marking work complete.
         assert_eq!(plan.skills.len(), 3);
         assert_eq!(plan.skills[0].name, "architecture-module-boundaries");
         assert!(plan.skills[0].read_only);
+        assert_eq!(plan.skills[0].category, "architecture");
         assert_eq!(plan.skills[1].name, "security-review-checklist");
         assert!(plan.skills[1].read_only);
-        assert_eq!(plan.skills[1].category, "security");
+        assert_eq!(plan.skills[1].category, "review");
         assert_eq!(plan.skills[2].name, "testing-verification-workflow");
         assert!(!plan.skills[2].read_only);
+        assert_eq!(plan.skills[2].category, "verification");
 
         let tmp = tempdir().unwrap();
         let written = write_imported_skills(tmp.path(), &plan.skills).unwrap();
