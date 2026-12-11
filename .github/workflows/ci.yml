@@ -8,7 +8,7 @@ on:
 
 jobs:
   conformance:
-    name: Registry & Schema Conformance
+    name: Universal Contracts, Marketplace & Ecosystem Verifiers
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -17,11 +17,13 @@ jobs:
           node-version: "24"
       - name: Validate registry, schemas, and example packs
         run: node tests/conformance/validate-registry.mjs
+      - name: Validate all 9 Universal Contract JSON Schemas & version parity
+        run: node tests/conformance/validate-schemas.mjs
       - name: Validate open community marketplace index (marketplace/index.json)
         run: node tests/conformance/validate-marketplace.mjs
       - name: Run Dual-Transport MCP Server protocol tests (stdio + HTTP)
         run: node adapters/chatgpt/mcp-server/test.mjs
-      - name: Verify GitHub Pages landing site & calculator
+      - name: Verify GitHub Pages Ecosystem Hub & calculator
         run: node site/verify.mjs
       - name: Run Local-First Web Dashboard API & UI tests
         run: node apps/dashboard/test.mjs
@@ -34,44 +36,65 @@ jobs:
       - name: Run NPM CLI wrapper package tests (bin shims & SHA-256)
         run: node packages/npm-cli/test.mjs
 
-  rust:
-    name: Rust Build, Test & CLI Validate
-    runs-on: ubuntu-latest
+  rust-matrix:
+    name: Rust Core & CLI Matrix (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      - name: Run Rust unit & integration tests
+      - name: Run full Rust workspace unit & integration tests (incl. API, Worker, MCP, Ed25519)
         run: cargo test --workspace
-      - name: Validate built-in registry via ptechstack CLI
-        run: cargo run -p ptechstack-cli -- validate --registry ./registry
-      - name: Validate example community packs via ptechstack CLI
+      - name: Run Clippy (-D warnings)
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Validate built-in registry and all example packs via CLI
+        shell: bash
         run: |
+          set -euo pipefail
+          cargo run -p ptechstack-cli -- validate --registry ./registry
           cargo run -p ptechstack-cli -- validate --registry ./examples/community-pack-template
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-claude-pack
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-nextjs-pack
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-python-ai-pack
           cargo run -p ptechstack-cli -- validate --registry ./examples/ptechstack-rust-pack
-      - name: Smoke-test RBAC, Evaluation, Doctor, Pack Signing, and OTLP Telemetry CLI gates
+      - name: End-to-End CLI smoke-tests (Ed25519 keygen/sign/verify, import, handoff, custom adapter, marketplace)
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
         run: |
+          set -euo pipefail
           cargo run -p ptechstack-cli -- rbac --role reviewer --action approve-task
           cargo run -p ptechstack-cli -- eval --json
           cargo run -p ptechstack-cli -- doctor --json
           cargo run -p ptechstack-cli -- telemetry --limit 10
-          cp -r ./examples/ptechstack-claude-pack /tmp/signed-pack-smoke
-          cargo run -p ptechstack-cli -- sign --pack /tmp/signed-pack-smoke --key ci-smoke-secret --key-id ci-key
-          cargo run -p ptechstack-cli -- verify-pack --pack /tmp/signed-pack-smoke --key ci-smoke-secret --require-key --json
-          mkdir -p /tmp/import-smoke
+          cargo run -p ptechstack-cli -- marketplace --json
+
+          # Ed25519 asymmetric publisher signing + verification E2E
+          mkdir -p /tmp/ed25519-keys
+          cp -r ./examples/ptechstack-claude-pack /tmp/signed-ed25519-smoke
+          cargo run -p ptechstack-cli -- keygen --key-id ci-publisher --out-dir /tmp/ed25519-keys --json
+          PRIV_HEX=$(tr -d '\r\n' < /tmp/ed25519-keys/publisher.key)
+          PUB_HEX=$(tr -d '\r\n' < /tmp/ed25519-keys/publisher.pub)
+          cargo run -p ptechstack-cli -- sign --pack /tmp/signed-ed25519-smoke --private-key "$PRIV_HEX" --key-id ci-publisher
+          cargo run -p ptechstack-cli -- verify-pack --pack /tmp/signed-ed25519-smoke --public-key "$PUB_HEX" --require-key --json
+
+          # Legacy HMAC-SHA256 signing compatibility check
+          cp -r ./examples/ptechstack-claude-pack /tmp/signed-hmac-smoke
+          cargo run -p ptechstack-cli -- sign --pack /tmp/signed-hmac-smoke --key ci-smoke-secret --key-id ci-key
+          cargo run -p ptechstack-cli -- verify-pack --pack /tmp/signed-hmac-smoke --key ci-smoke-secret --require-key --json
+
+          # Import -> Custom Adapter -> Handoff (pinned_commit_sha) E2E
+          mkdir -p /tmp/import-smoke/.ptechstack/adapters
           cp ./README.md /tmp/import-smoke/CLAUDE.md
           cargo run -p ptechstack-cli -- import /tmp/import-smoke/CLAUDE.md --path /tmp/import-smoke --json
-          cargo run -p ptechstack-cli -- task create --id TASK-CI-1 --title "Handoff check" --objective "Verify pinned commit SHA handoff" --path /tmp/import-smoke
-          cargo run -p ptechstack-cli -- handoff --task TASK-CI-1 --from claude-code --to gemini-cli --path /tmp/import-smoke --json
-          cargo run -p ptechstack-cli -- marketplace --json
-          mkdir -p /tmp/import-smoke/.ptechstack/adapters
           cp ./examples/custom-adapters/cline.yaml /tmp/import-smoke/.ptechstack/adapters/cline.yaml
           cargo run -p ptechstack-cli -- adapters --path /tmp/import-smoke --json
           cargo run -p ptechstack-cli -- sync --compact --path /tmp/import-smoke
-      - name: Run Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+          cargo run -p ptechstack-cli -- task create --id TASK-CI-1 --title "Handoff check" --objective "Verify pinned commit SHA handoff" --path /tmp/import-smoke
+          cargo run -p ptechstack-cli -- handoff --task TASK-CI-1 --from claude-code --to gemini-cli --path /tmp/import-smoke --json

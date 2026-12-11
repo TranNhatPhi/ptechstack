@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trannhatphi.github.io/ptechstack/schemas/pack-manifest.schema.json",
+  "title": "Ptechstack Community Pack Manifest (ptechstack-pack.yaml)",
+  "type": "object",
+  "required": ["id", "name", "version", "description", "author", "license"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "name": { "type": "string", "minLength": 2 },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$" },
+    "description": { "type": "string", "minLength": 8 },
+    "author": { "type": "string", "minLength": 1 },
+    "license": { "type": "string", "minLength": 2 },
+    "category": { "type": "string" },
+    "ptechstack_compat": { "type": "string", "description": "SemVer range of compatible Ptechstack core versions (e.g. >=1.4.0 <2.0.0)" },
+    "dependencies": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "List of pack IDs or github:<owner>/<repo> dependencies"
+    },
+    "publisher_public_key": {
+      "type": ["string", "null"],
+      "pattern": "^[a-fA-F0-9]{64}$",
+      "description": "Optional Ed25519 32-byte hex public key for asymmetric signature verification"
+    },
+    "deprecated": {
+      "type": ["object", "null"],
+      "properties": {
+        "reason": { "type": "string" },
+        "replacement": { "type": "string" }
+      }
+    },
+    "adapters": { "type": "array", "items": { "type": "string" } },
+    "tags": { "type": "array", "items": { "type": "string" } }
+  }
+}

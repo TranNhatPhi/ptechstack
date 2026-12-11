@@ -18,6 +18,7 @@
           "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
           "alias": { "type": ["string", "null"] },
           "name": { "type": "string", "minLength": 3 },
+          "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$" },
           "author": { "type": "string", "minLength": 1 },
           "tier": { "type": "string", "enum": ["official", "community", "community-template", "verified-partner"] },
           "category": { "type": "string", "minLength": 2 },
@@ -25,6 +26,16 @@
           "subdir": { "type": ["string", "null"] },
           "local_example": { "type": ["string", "null"] },
           "description": { "type": "string", "minLength": 10 },
+          "ptechstack_compat": { "type": ["string", "null"] },
+          "dependencies": { "type": "array", "items": { "type": "string" } },
+          "publisher_public_key": { "type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$" },
+          "deprecated": {
+            "type": ["object", "null"],
+            "properties": {
+              "reason": { "type": "string" },
+              "replacement": { "type": ["string", "null"] }
+            }
+          },
           "skills": { "type": "array", "items": { "type": "string" } },
           "adapters": { "type": "array", "items": { "type": "string" } },
           "tags": { "type": "array", "items": { "type": "string" } },

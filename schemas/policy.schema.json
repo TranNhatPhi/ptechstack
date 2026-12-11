@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trannhatphi.github.io/ptechstack/schemas/policy.schema.json",
+  "title": "Ptechstack Safety Policy Definition",
+  "type": "object",
+  "required": ["id", "version", "rules"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "version": { "type": "string" },
+    "description": { "type": "string" },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "allow_auto_deploy_production": { "type": "boolean" },
+        "allow_auto_merge_pr": { "type": "boolean" },
+        "require_read_only_for_reviewers": { "type": "boolean" },
+        "protected_paths": { "type": "array", "items": { "type": "string" } },
+        "blocked_commands": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

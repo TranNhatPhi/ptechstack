@@ -1,7 +1,7 @@
 class Ptechstack < Formula
   desc "Multi-AI Engineering Workflow CLI & Token Optimization Engine (7+ AI platforms + MCP)"
   homepage "https://trannhatphi.github.io/ptechstack/"
-  version "1.4.1"
+  version "1.5.0"
   license "MIT"
 
   on_macos do

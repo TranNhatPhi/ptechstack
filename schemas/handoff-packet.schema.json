@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trannhatphi.github.io/ptechstack/schemas/handoff-packet.schema.json",
+  "title": "Ptechstack Typed Cross-AI Handoff Packet",
+  "type": "object",
+  "required": ["task_id", "title", "state", "from_provider", "to_provider", "objective", "next_action", "estimated_tokens", "generated_at"],
+  "properties": {
+    "task_id": { "type": "string" },
+    "title": { "type": "string" },
+    "state": { "type": "string" },
+    "from_provider": { "type": "string" },
+    "to_provider": { "type": "string" },
+    "pinned_commit_sha": { "type": ["string", "null"] },
+    "current_branch": { "type": ["string", "null"] },
+    "objective": { "type": "string" },
+    "constraints": { "type": "array", "items": { "type": "string" } },
+    "acceptance_criteria": { "type": "array", "items": { "type": "string" } },
+    "changed_files_summary": { "type": ["string", "null"] },
+    "tests_passed": { "type": ["boolean", "null"] },
+    "review_verdict": { "type": ["string", "null"] },
+    "next_action": { "type": "string" },
+    "estimated_tokens": { "type": "integer", "minimum": 0 },
+    "generated_at": { "type": "string", "format": "date-time" }
+  }
+}

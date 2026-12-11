@@ -1,6 +1,13 @@
 # Changelog — Ptechstack
 
-All notable milestones of **Ptechstack** from initial release through **v1.4.0**.
+All notable milestones of **Ptechstack** from initial release through **v1.5.0**.
+
+## [1.5.0] — Ecosystem Specification v1.0, Universal Contracts, Ed25519 Publisher Signing & 3-OS CI
+- **Ptechstack Ecosystem Specification v1.0 ([`docs/SPECIFICATION.md`](docs/SPECIFICATION.md)) & Updated [`docs/architecture.md`](docs/architecture.md)**: Formal technical constitution covering One Core, Universal Standards, Adapter Architecture, MCP Contracts, Security/Trust Model, and Compatibility Policy (archived original v0.1 blueprint to `docs/archive/`).
+- **Complete Universal Contracts Schema Suite (`schemas/` + `tests/conformance/validate-schemas.mjs`)**: Added 5 missing Draft 2020-12 JSON Schemas (`adapter-manifest`, `pack-manifest`, `policy`, `evaluation`, `handoff-packet`) bringing total normative schemas to **9**, plus automated single-source version synchronization (`scripts/sync-version.mjs`).
+- **Asymmetric Ed25519 Publisher Signing (`ptechstack keygen`, `sign --private-key`, `verify-pack --public-key`)**: Pure-Rust `ed25519-dalek` asymmetric keypair generation and verification so public Marketplace publishers sign with a private key and users verify offline with a public key (full backward compatibility with team HMAC-SHA256).
+- **Marketplace Index v1.1.0 Trust Metadata**: Added pack `version`, `ptechstack_compat`, `dependencies`, `publisher_public_key`, and `deprecated` fields across `marketplace/index.json`, `index.schema.json`, and `ptechstack-registry`.
+- **3-OS Multi-Platform CI Matrix**: Upgraded `.github/workflows/ci.yml` to run Rust workspace tests across `ubuntu-latest`, `macos-latest`, and `windows-latest`, plus Ed25519, HMAC, import, custom adapter, and handoff E2E checks.
 
 ## [1.4.0] — Open Ecosystem, True One Core & Community-First Registry
 - **Open Community Marketplace Index (`marketplace/index.json` + `ptechstack marketplace`)**: Replaced hardcoded Rust/JS pack catalogs with a single schema-validated open registry index (`marketplace/index.json` + `.ptechstack/marketplace.json` workspace overrides) consumed uniformly by CLI (`ptechstack marketplace [query]`), Axum Team API (`GET /api/marketplace`), and Web Dashboard — with automated PR validation (`tests/conformance/validate-marketplace.mjs`).

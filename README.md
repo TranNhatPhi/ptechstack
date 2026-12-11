@@ -103,7 +103,7 @@ Estimated per-turn input token savings:             88.6%
 Add automated Progressive Disclosure token budget & Evaluation Grade PR comments in 6 lines:
 
 ```yaml
-- uses: TranNhatPhi/ptechstack@v1.4.0
+- uses: TranNhatPhi/ptechstack@v1.4.1
   with:
     max-always-on: 800
     min-score: 80
@@ -431,11 +431,12 @@ ptechstack/
 - **v1.1.0 (Done)**: **`ptechstack import <CLAUDE.md|.cursorrules>`** — 1-command automatic converter that splits existing monolithic rule files into lazy-loaded `SKILL.md` skills with safety backups, `--dry-run` preview, and live **Before vs. After token savings report**.
 - **v1.2.0 (Done)**: **7 AI Coding Platforms** — added native Progressive Disclosure adapters for **Cursor** (`.cursor/rules/*.mdc` with `alwaysApply: false`), **GitHub Copilot** (`.github/copilot-instructions.md` + `.github/instructions/*.instructions.md`), and **Windsurf** (`.windsurf/rules/*.md` with `trigger: model_decision`).
 - **v1.3.0 (Done)**: **Typed Cross-AI Handoff Packets & Pinned Commit SHA** (`ptechstack handoff --from claude-code --to gemini-cli`, `TaskContract.pinned_commit_sha`, 8th MCP tool `ptechstack.get_handoff_packet`, and `GET /api/tasks/{id}/handoff`).
-- **v1.4.0 (Current)**: **Open Ecosystem, True One Core & Community-First Architecture** — Open Community Registry Index (`marketplace/index.json`, `ptechstack marketplace`), Pluggable Declarative Custom Adapters (`.ptechstack/adapters/*.yaml` + `examples/custom-adapters/{cline,aider}.yaml`, `ptechstack adapters`), Native Pure-Rust HTTP MCP (`ptechstack mcp --http --port 8787`), Official GitHub Action (`action.yml`), and Open Governance ([`GOVERNANCE.md`](GOVERNANCE.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)).
+- **v1.4.0 – v1.4.1 (Done)**: **Open Ecosystem, True One Core & Community-First Architecture** — Open Community Registry Index (`marketplace/index.json`, `ptechstack marketplace`), Pluggable Declarative Custom Adapters (`.ptechstack/adapters/*.yaml` + `examples/custom-adapters/{cline,aider}.yaml`, `ptechstack adapters`), Native Pure-Rust HTTP MCP (`ptechstack mcp --http --port 8787`), Official GitHub Marketplace Action (`action.yml`), Live Ecosystem Hub (`site/`), and Open Governance ([`GOVERNANCE.md`](GOVERNANCE.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)).
+- **v1.5.0 (Current)**: **Ecosystem Specification v1.0, Universal Contracts, Ed25519 Publisher Signing & 3-OS CI** — Normative [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md) + updated [`docs/architecture.md`](docs/architecture.md), complete **9 Universal JSON Schemas** (`schemas/` + `validate-schemas.mjs`), single-source version synchronizer (`scripts/sync-version.mjs`), pure-Rust **Ed25519 asymmetric publisher signing** (`ptechstack keygen`, `sign --private-key`, `verify-pack --public-key`), Marketplace v1.1 trust metadata (`version`, `ptechstack_compat`, `dependencies`, `publisher_public_key`), and **3-OS CI Matrix** (Linux, macOS, Windows).
 
-## Contributing, Governance & License
+## Specification, Contributing, Governance & License
 
-Contributions, community packs, and custom adapters are welcome! Read [`CONTRIBUTING.md`](CONTRIBUTING.md), [`GOVERNANCE.md`](GOVERNANCE.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), and [`SECURITY.md`](SECURITY.md).
+Read the **[Ptechstack Ecosystem Specification v1.0](docs/SPECIFICATION.md)**, **[Architecture Overview](docs/architecture.md)**, [`CONTRIBUTING.md`](CONTRIBUTING.md), [`GOVERNANCE.md`](GOVERNANCE.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), and [`SECURITY.md`](SECURITY.md).
 Licensed under the **MIT License** — see [`LICENSE`](LICENSE).
 
 ---

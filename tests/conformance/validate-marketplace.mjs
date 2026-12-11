@@ -47,6 +47,21 @@ for (const pack of data.packs || []) {
     seenAliases.add(pack.alias);
   }
   assert(typeof pack.name === "string" && pack.name.length >= 3, `Invalid name for ${pack.id}`);
+  if (pack.version !== undefined) {
+    assert(
+      typeof pack.version === "string" && /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(pack.version),
+      `Invalid SemVer version '${pack.version}' for ${pack.id}`
+    );
+  }
+  if (pack.publisher_public_key !== undefined && pack.publisher_public_key !== null) {
+    assert(
+      typeof pack.publisher_public_key === "string" && /^[a-fA-F0-9]{64}$/.test(pack.publisher_public_key),
+      `Invalid Ed25519 publisher_public_key hex for ${pack.id}`
+    );
+  }
+  if (pack.dependencies !== undefined) {
+    assert(Array.isArray(pack.dependencies), `dependencies must be an array for ${pack.id}`);
+  }
   assert(typeof pack.author === "string" && pack.author.trim().length > 0, `Missing author for ${pack.id}`);
   assert(allowedTiers.has(pack.tier), `Invalid tier '${pack.tier}' for ${pack.id}`);
   assert(typeof pack.source === "string" && /^(github:|https:\/\/|path:).+/.test(pack.source), `Invalid source '${pack.source}' for ${pack.id}`);

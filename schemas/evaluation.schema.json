@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trannhatphi.github.io/ptechstack/schemas/evaluation.schema.json",
+  "title": "Ptechstack 4-Dimension Evaluation Benchmark Result",
+  "type": "object",
+  "required": ["evaluation_id", "generated_at", "total_score", "max_score", "grade", "dimensions"],
+  "properties": {
+    "evaluation_id": { "type": "string" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "task_id": { "type": ["string", "null"] },
+    "total_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "max_score": { "type": "integer", "const": 100 },
+    "grade": { "type": "string", "enum": ["A", "B", "C", "D", "F"] },
+    "dimensions": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["name", "score", "max_score", "summary"],
+        "properties": {
+          "name": { "type": "string" },
+          "score": { "type": "integer", "minimum": 0 },
+          "max_score": { "type": "integer", "minimum": 1 },
+          "summary": { "type": "string" }
+        }
+      }
+    },
+    "recommendations": { "type": "array", "items": { "type": "string" } }
+  }
+}

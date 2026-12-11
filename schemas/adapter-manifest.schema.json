@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trannhatphi.github.io/ptechstack/schemas/adapter-manifest.schema.json",
+  "title": "Ptechstack Declarative Custom AI Adapter Contract",
+  "type": "object",
+  "required": ["id", "name", "root_index_path", "skills_dir"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "name": { "type": "string", "minLength": 2 },
+    "author": { "type": "string" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "description": { "type": "string" },
+    "root_index_path": {
+      "type": "string",
+      "minLength": 1,
+      "not": { "pattern": "(^/|^[A-Za-z]:|\\.\\.)" }
+    },
+    "root_frontmatter": { "type": ["string", "null"] },
+    "skills_dir": {
+      "type": "string",
+      "minLength": 1,
+      "not": { "pattern": "(^/|^[A-Za-z]:|\\.\\.)" }
+    },
+    "skill_file_pattern": {
+      "type": "string",
+      "default": "{name}/SKILL.md",
+      "not": { "pattern": "(^/|^[A-Za-z]:|\\.\\.)" }
+    },
+    "skill_frontmatter": { "type": ["string", "null"] }
+  },
+  "additionalProperties": false
+}

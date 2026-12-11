@@ -9,9 +9,9 @@ use ptechstack_eval::EvaluationEngine;
 use ptechstack_mcp::McpServer;
 use ptechstack_policy::{RbacAction, RbacEnforcer, WorkspaceRole};
 use ptechstack_registry::{
-    load_marketplace_index, plan_monolithic_import, search_marketplace, sign_pack_dir,
-    verify_pack_dir, write_imported_skills, write_pack_signature, Registry, ValidationSeverity,
-    Validator,
+    generate_ed25519_keypair, load_marketplace_index, plan_monolithic_import, search_marketplace,
+    sign_pack_dir, sign_pack_dir_ed25519, verify_pack_dir_with_keys, write_imported_skills,
+    write_pack_signature, Registry, ValidationSeverity, Validator,
 };
 use ptechstack_workflow::{
     build_handoff_packet, detect_git_head_sha, render_handoff_markdown, save_handoff_packet,
@@ -336,11 +336,26 @@ enum Commands {
         json: bool,
     },
 
-    /// Cryptographically sign a Ptechstack community pack (Merkle SHA-256 + HMAC-SHA256)
+    /// Generate an Ed25519 asymmetric publisher keypair for signing public Marketplace packs
+    Keygen {
+        /// Optional key identifier (defaults to ed25519:<pubkey-prefix>)
+        #[arg(long)]
+        key_id: Option<String>,
+        /// Optional directory to write publisher.key (private) & publisher.pub (public)
+        #[arg(long)]
+        out_dir: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Cryptographically sign a Ptechstack community pack (Ed25519 asymmetric or HMAC-SHA256 + Merkle SHA-256)
     Sign {
         #[arg(long, default_value = ".")]
         pack: PathBuf,
-        /// Signing key (falls back to PTECHSTACK_SIGNING_KEY env var; omits HMAC if unset)
+        /// Ed25519 64-char hex private key (or PTECHSTACK_ED25519_PRIVATE_KEY env var) — recommended for public Marketplace
+        #[arg(long)]
+        private_key: Option<String>,
+        /// Symmetric HMAC-SHA256 signing key (falls back to PTECHSTACK_SIGNING_KEY env var)
         #[arg(long)]
         key: Option<String>,
         /// Optional key identifier recorded in ptechstack-pack.sig.json
@@ -348,14 +363,17 @@ enum Commands {
         key_id: Option<String>,
     },
 
-    /// Verify a signed Ptechstack community pack for tampering, injected files, and valid signature
+    /// Verify a signed Ptechstack community pack (Ed25519 public key or HMAC-SHA256 + Merkle SHA-256)
     VerifyPack {
         #[arg(long, default_value = ".")]
         pack: PathBuf,
-        /// Signing key (falls back to PTECHSTACK_SIGNING_KEY env var)
+        /// Publisher Ed25519 64-char hex public key (or PTECHSTACK_ED25519_PUBLIC_KEY env var)
+        #[arg(long)]
+        public_key: Option<String>,
+        /// Symmetric HMAC-SHA256 signing key (falls back to PTECHSTACK_SIGNING_KEY env var)
         #[arg(long)]
         key: Option<String>,
-        /// Fail if no cryptographic key is supplied to verify HMAC-SHA256 signature
+        /// Fail if no cryptographic key is supplied to verify signature
         #[arg(long)]
         require_key: bool,
         #[arg(long)]
@@ -594,13 +612,24 @@ fn main() -> Result<()> {
         Commands::Rbac { role, action, path } => cmd_rbac(&path, role.into(), action.into()),
         Commands::Telemetry { path, limit, out } => cmd_telemetry(&path, limit, out),
         Commands::Doctor { path, fix, json } => cmd_doctor(&path, fix, json),
-        Commands::Sign { pack, key, key_id } => cmd_sign_pack(&pack, key, key_id),
+        Commands::Keygen {
+            key_id,
+            out_dir,
+            json,
+        } => cmd_keygen(key_id, out_dir, json),
+        Commands::Sign {
+            pack,
+            private_key,
+            key,
+            key_id,
+        } => cmd_sign_pack(&pack, private_key, key, key_id),
         Commands::VerifyPack {
             pack,
+            public_key,
             key,
             require_key,
             json,
-        } => cmd_verify_pack(&pack, key, require_key, json),
+        } => cmd_verify_pack(&pack, public_key, key, require_key, json),
         Commands::Import {
             file,
             path,
@@ -1449,18 +1478,53 @@ fn cmd_doctor(root: &Path, fix: bool, as_json: bool) -> Result<()> {
             println!("  * Tip: run `ptechstack doctor --fix` to apply safe defaults automatically.");
         }
     } else {
-        println!("\nWorkspace is healthy and optimized for all 4 AI assistants!");
+        println!("\nWorkspace is healthy and optimized for all 7+ AI assistants!");
     }
     Ok(())
 }
 
-fn cmd_sign_pack(pack_dir: &Path, key: Option<String>, key_id: Option<String>) -> Result<()> {
-    let resolved_key = key.or_else(|| {
-        std::env::var("PTECHSTACK_SIGNING_KEY")
+fn cmd_keygen(key_id: Option<String>, out_dir: Option<PathBuf>, as_json: bool) -> Result<()> {
+    let kp = generate_ed25519_keypair(key_id.as_deref())?;
+    if let Some(dir) = &out_dir {
+        fs::create_dir_all(dir)?;
+        fs::write(dir.join("publisher.pub"), format!("{}\n", kp.public_key_hex))?;
+        fs::write(dir.join("publisher.key"), format!("{}\n", kp.private_key_hex))?;
+    }
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&kp)?);
+    } else {
+        println!("Generated Ed25519 Publisher Keypair:");
+        println!("  Key ID:      {}", kp.key_id);
+        println!("  Public Key:  {}  (safe to publish in marketplace/index.json)", kp.public_key_hex);
+        println!("  Private Key: {}  (KEEP SECRET — store in CI secrets / password manager)", kp.private_key_hex);
+        if let Some(dir) = out_dir {
+            println!("  Saved files: {}/publisher.pub & {}/publisher.key", dir.display(), dir.display());
+        }
+    }
+    Ok(())
+}
+
+fn cmd_sign_pack(
+    pack_dir: &Path,
+    private_key: Option<String>,
+    key: Option<String>,
+    key_id: Option<String>,
+) -> Result<()> {
+    let resolved_ed25519 = private_key.or_else(|| {
+        std::env::var("PTECHSTACK_ED25519_PRIVATE_KEY")
             .ok()
             .filter(|v| !v.trim().is_empty())
     });
-    let sig = sign_pack_dir(pack_dir, resolved_key.as_deref(), key_id.as_deref())?;
+    let sig = if let Some(ed_priv) = resolved_ed25519 {
+        sign_pack_dir_ed25519(pack_dir, &ed_priv, key_id.as_deref())?
+    } else {
+        let resolved_key = key.or_else(|| {
+            std::env::var("PTECHSTACK_SIGNING_KEY")
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+        });
+        sign_pack_dir(pack_dir, resolved_key.as_deref(), key_id.as_deref())?
+    };
     let out = write_pack_signature(pack_dir, &sig)?;
     println!(
         "Signed pack at {}\n  Algorithm: {}\n  Key ID: {}\n  Files hashed: {}\n  Merkle Root SHA-256: {}\n  Signature file: {}",
@@ -1471,21 +1535,35 @@ fn cmd_sign_pack(pack_dir: &Path, key: Option<String>, key_id: Option<String>) -
         sig.root_sha256,
         out.display()
     );
+    if let Some(pk) = &sig.public_key {
+        println!("  Ed25519 Public Key: {pk}");
+    }
     Ok(())
 }
 
 fn cmd_verify_pack(
     pack_dir: &Path,
+    public_key: Option<String>,
     key: Option<String>,
     require_key: bool,
     as_json: bool,
 ) -> Result<()> {
+    let resolved_pub = public_key.or_else(|| {
+        std::env::var("PTECHSTACK_ED25519_PUBLIC_KEY")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+    });
     let resolved_key = key.or_else(|| {
         std::env::var("PTECHSTACK_SIGNING_KEY")
             .ok()
             .filter(|v| !v.trim().is_empty())
     });
-    let report = verify_pack_dir(pack_dir, resolved_key.as_deref(), require_key)?;
+    let report = verify_pack_dir_with_keys(
+        pack_dir,
+        resolved_key.as_deref(),
+        resolved_pub.as_deref(),
+        require_key,
+    )?;
     if as_json {
         println!("{}", serde_json::to_string_pretty(&report)?);
     } else if report.valid {

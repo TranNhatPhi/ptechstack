@@ -5,11 +5,20 @@ use std::path::Path;
 const EMBEDDED_MARKETPLACE_INDEX: &str = include_str!("../assets/marketplace-index.json");
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PackDeprecation {
+    pub reason: String,
+    #[serde(default)]
+    pub replacement: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MarketplacePack {
     pub id: String,
     #[serde(default)]
     pub alias: Option<String>,
     pub name: String,
+    #[serde(default = "default_pack_version")]
+    pub version: String,
     pub author: String,
     pub tier: String,
     pub category: String,
@@ -20,6 +29,14 @@ pub struct MarketplacePack {
     pub local_example: Option<String>,
     pub description: String,
     #[serde(default)]
+    pub ptechstack_compat: Option<String>,
+    #[serde(default)]
+    pub dependencies: Vec<String>,
+    #[serde(default)]
+    pub publisher_public_key: Option<String>,
+    #[serde(default)]
+    pub deprecated: Option<PackDeprecation>,
+    #[serde(default)]
     pub skills: Vec<String>,
     #[serde(default)]
     pub adapters: Vec<String>,
@@ -28,6 +45,10 @@ pub struct MarketplacePack {
     pub license: String,
     #[serde(default)]
     pub verified: bool,
+}
+
+fn default_pack_version() -> String {
+    "1.0.0".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
