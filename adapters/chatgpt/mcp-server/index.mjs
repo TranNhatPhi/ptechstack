@@ -12,7 +12,7 @@ import readline from "node:readline";
 
 export const MCP_PROTOCOL_VERSION = "2024-11-05";
 export const SERVER_NAME = "ptechstack-mcp";
-export const SERVER_VERSION = "1.5.1";
+export const SERVER_VERSION = "1.5.2";
 
 export const TOOLS = [
   {

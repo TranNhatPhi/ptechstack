@@ -5,9 +5,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpStream;
 use tokio::process::Command;
+
+pub const DEFAULT_COMMAND_TIMEOUT_SECS: u64 = 300;
+pub const MAX_OUTPUT_BYTES: usize = 64 * 1024;
 
 #[derive(Debug, Clone)]
 pub struct WorkerConfig {
@@ -17,6 +18,10 @@ pub struct WorkerConfig {
     pub hostname: String,
     pub workspace_root: PathBuf,
     pub poll_interval_ms: u64,
+    /// Per-command execution timeout in seconds (prevents hung worker jobs).
+    pub command_timeout_secs: u64,
+    /// Must remain false in production: remote non-localhost URLs require HTTPS TLS.
+    pub allow_insecure_http: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -32,21 +37,104 @@ pub struct WorkerRunner {
     config: WorkerConfig,
 }
 
+/// Enforces TLS (`https://`) for all remote API URLs; permits plaintext `http://` only for loopback
+/// (`127.0.0.1`, `localhost`, `[::1]`) or when `allow_insecure_http` is explicitly opted in.
+pub fn validate_api_transport(api_url: &str, allow_insecure_http: bool) -> Result<(), String> {
+    let trimmed = api_url.trim();
+    if trimmed.starts_with("https://") {
+        return Ok(());
+    }
+    if let Some(rest) = trimmed.strip_prefix("http://") {
+        let host_port = rest.split('/').next().unwrap_or("");
+        let host = if host_port.starts_with('[') {
+            host_port
+                .split(']')
+                .next()
+                .map(|s| format!("{s}]"))
+                .unwrap_or_default()
+        } else {
+            host_port.split(':').next().unwrap_or("").to_string()
+        };
+        let is_loopback = matches!(host.as_str(), "localhost" | "127.0.0.1" | "[::1]");
+        if is_loopback || allow_insecure_http {
+            return Ok(());
+        }
+        return Err(format!(
+            "Refusing to send Bearer credentials over plaintext HTTP to remote host '{host}'. Use https:// or set PTECHSTACK_ALLOW_INSECURE_HTTP=true for isolated testing."
+        ));
+    }
+    Err(format!(
+        "Unsupported PTECHSTACK_API_URL '{trimmed}' (expected https://... or local http://127.0.0.1:...)"
+    ))
+}
+
+/// Truncates job output to `MAX_OUTPUT_BYTES` and redacts common secret/token formats before persisting.
+pub fn truncate_and_redact_output(raw: &str, max_bytes: usize) -> String {
+    let mut sanitized = String::with_capacity(raw.len().min(max_bytes + 64));
+    for word_line in raw.split_inclusive('\n') {
+        let redacted_line = redact_secrets_in_line(word_line);
+        if sanitized.len() + redacted_line.len() > max_bytes {
+            let remaining = max_bytes.saturating_sub(sanitized.len());
+            let clipped: String = redacted_line.chars().take(remaining).collect();
+            sanitized.push_str(&clipped);
+            sanitized.push_str("\n... [output truncated to safety limit]");
+            return sanitized;
+        }
+        sanitized.push_str(&redacted_line);
+    }
+    sanitized
+}
+
+fn redact_secrets_in_line(line: &str) -> String {
+    let mut tokens: Vec<String> = Vec::new();
+    let mut prev_bearer = false;
+    for part in line.split(' ') {
+        let trimmed = part.trim();
+        let has_newline = part.ends_with('\n');
+        let suffix = if has_newline { "\n" } else { "" };
+
+        if prev_bearer && !trimmed.is_empty() {
+            tokens.push(format!("[REDACTED]{suffix}"));
+            prev_bearer = false;
+            continue;
+        }
+        prev_bearer = trimmed.eq_ignore_ascii_case("bearer");
+
+        let lower = trimmed.to_lowercase();
+        let looks_secret = trimmed.starts_with("ghp_")
+            || trimmed.starts_with("github_pat_")
+            || trimmed.starts_with("sk-")
+            || trimmed.starts_with("AKIA")
+            || (lower.contains("token=") && trimmed.len() > 12)
+            || (lower.contains("secret=") && trimmed.len() > 12)
+            || (lower.contains("password=") && trimmed.len() > 12);
+
+        if looks_secret {
+            tokens.push(format!("[REDACTED]{suffix}"));
+        } else {
+            tokens.push(part.to_string());
+        }
+    }
+    tokens.join(" ")
+}
+
 impl WorkerRunner {
     pub fn new(config: WorkerConfig) -> Self {
         Self { config }
     }
 
     pub async fn register(&self) -> Result<(), String> {
+        validate_api_transport(&self.config.api_url, self.config.allow_insecure_http)?;
         let payload = json!({
             "worker_id": self.config.worker_id,
             "hostname": self.config.hostname,
-            "capabilities": ["verify", "policy_enforced_shell", std::env::consts::OS]
+            "capabilities": ["verify", "policy_enforced_shell", "tls_rustls", std::env::consts::OS]
         });
         let (status, _) = http_post_json(
             &self.config.api_url,
             "/api/workers/register",
             self.config.api_token.as_deref(),
+            self.config.allow_insecure_http,
             &payload,
         )
         .await?;
@@ -59,10 +147,12 @@ impl WorkerRunner {
     /// Claims and executes at most one queued job from `ptechstack-api`.
     /// Returns `Ok(true)` if a job was processed, or `Ok(false)` when the queue is empty.
     pub async fn poll_and_execute_once(&self) -> Result<bool, String> {
+        validate_api_transport(&self.config.api_url, self.config.allow_insecure_http)?;
         let (status, body) = http_post_json(
             &self.config.api_url,
             "/api/workers/claim",
             self.config.api_token.as_deref(),
+            self.config.allow_insecure_http,
             &json!({ "worker_id": self.config.worker_id }),
         )
         .await?;
@@ -108,6 +198,7 @@ impl WorkerRunner {
                     &self.config.api_url,
                     &format!("/api/workers/jobs/{}/complete", job.job_id),
                     self.config.api_token.as_deref(),
+                    self.config.allow_insecure_http,
                     &complete_payload,
                 )
                 .await?;
@@ -115,13 +206,14 @@ impl WorkerRunner {
             }
         }
 
-        // Execute verified commands sequentially inside workspace_root.
+        // Execute verified commands sequentially inside workspace_root with strict timeout & output limits.
+        let timeout_secs = self.config.command_timeout_secs.max(1);
         let mut combined_output = String::new();
         let mut all_passed = true;
         let mut last_code = 0i32;
 
         for cmd in &job.commands {
-            let output = run_shell_command(&self.config.workspace_root, cmd).await;
+            let output = run_shell_command(&self.config.workspace_root, cmd, timeout_secs).await;
             match output {
                 Ok((code, text)) => {
                     last_code = code;
@@ -132,7 +224,7 @@ impl WorkerRunner {
                     }
                 }
                 Err(err) => {
-                    last_code = 1;
+                    last_code = if err.contains("timed out") { 124 } else { 1 };
                     all_passed = false;
                     combined_output.push_str(&format!("$ {cmd}\nERROR: {err}\n"));
                     break;
@@ -140,6 +232,7 @@ impl WorkerRunner {
             }
         }
 
+        let safe_output = truncate_and_redact_output(&combined_output, MAX_OUTPUT_BYTES);
         let summary = if all_passed {
             format!(
                 "Executed {} command(s) cleanly on worker '{}'",
@@ -161,13 +254,14 @@ impl WorkerRunner {
             "exit_code": last_code,
             "duration_ms": start.elapsed().as_millis() as u64,
             "summary": summary,
-            "output": combined_output
+            "output": safe_output
         });
 
         let (c_status, _) = http_post_json(
             &self.config.api_url,
             &format!("/api/workers/jobs/{}/complete", job.job_id),
             self.config.api_token.as_deref(),
+            self.config.allow_insecure_http,
             &complete_payload,
         )
         .await?;
@@ -242,8 +336,12 @@ fn build_policy_engine(workspace_root: &Path) -> PolicyEngine {
 }
 
 /// Executes a pre-validated command WITHOUT invoking a shell (`sh -c` / `cmd /C`),
-/// preventing shell metacharacter injection across Linux, macOS, and Windows.
-async fn run_shell_command(cwd: &Path, command: &str) -> Result<(i32, String), String> {
+/// enforcing an explicit execution timeout across Linux, macOS, and Windows.
+async fn run_shell_command(
+    cwd: &Path,
+    command: &str,
+    timeout_secs: u64,
+) -> Result<(i32, String), String> {
     let tokens = parse_command_tokens(command)?;
     let (exe, args) = tokens
         .split_first()
@@ -253,11 +351,10 @@ async fn run_shell_command(cwd: &Path, command: &str) -> Result<(i32, String), S
         return Ok((0, args.join(" ")));
     }
 
-    let output = Command::new(exe)
-        .args(args)
-        .current_dir(cwd)
-        .output()
+    let child_future = Command::new(exe).args(args).current_dir(cwd).output();
+    let output = tokio::time::timeout(Duration::from_secs(timeout_secs), child_future)
         .await
+        .map_err(|_| format!("Command '{exe}' timed out after {timeout_secs}s"))?
         .map_err(|e| format!("Failed to spawn executable '{exe}': {e}"))?;
 
     let code = output.status.code().unwrap_or(1);
@@ -272,82 +369,39 @@ async fn run_shell_command(cwd: &Path, command: &str) -> Result<(i32, String), S
     Ok((code, text.trim().to_string()))
 }
 
+/// Sends a JSON POST request using pure-Rust `reqwest` + `rustls-tls` (supports HTTPS + TLS certificate validation).
 pub async fn http_post_json(
     base_url: &str,
     path: &str,
     token: Option<&str>,
+    allow_insecure_http: bool,
     payload: &Value,
 ) -> Result<(u16, Value), String> {
-    let stripped = base_url
-        .trim_end_matches('/')
-        .strip_prefix("http://")
-        .ok_or_else(|| {
-            format!("Unsupported PTECHSTACK_API_URL '{base_url}' (expected http://host:port)")
-        })?;
-    let host_port = stripped.split('/').next().unwrap_or(stripped);
-    let mut stream = TcpStream::connect(host_port)
-        .await
-        .map_err(|e| format!("Failed to connect to {host_port}: {e}"))?;
+    validate_api_transport(base_url, allow_insecure_http)?;
+    let url = format!("{}{}", base_url.trim_end_matches('/'), path);
 
-    let body = payload.to_string();
-    let mut req = format!(
-        "POST {path} HTTP/1.1\r\nHost: {host_port}\r\nContent-Type: application/json\r\nX-Ptechstack-Role: developer\r\nContent-Length: {}\r\nConnection: close\r\n",
-        body.len()
-    );
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(30))
+        .build()
+        .map_err(|e| format!("Failed to initialize HTTPS client: {e}"))?;
+
+    let mut req = client.post(&url).json(payload);
     if let Some(tok) = token {
-        req.push_str(&format!("Authorization: Bearer {tok}\r\n"));
+        req = req.bearer_auth(tok);
     }
-    req.push_str("\r\n");
-    req.push_str(&body);
 
-    stream
-        .write_all(req.as_bytes())
+    let resp = req
+        .send()
         .await
-        .map_err(|e| format!("Failed to write HTTP request: {e}"))?;
-
-    let mut raw = Vec::new();
-    stream
-        .read_to_end(&mut raw)
+        .map_err(|e| format!("HTTP request to {url} failed: {e}"))?;
+    let status = resp.status().as_u16();
+    let text = resp
+        .text()
         .await
-        .map_err(|e| format!("Failed to read HTTP response: {e}"))?;
-
-    let response_str = String::from_utf8_lossy(&raw);
-    let (head, body_part) = response_str
-        .split_once("\r\n\r\n")
-        .ok_or_else(|| "Invalid HTTP response from API server".to_string())?;
-
-    let status_code = head
-        .lines()
-        .next()
-        .and_then(|line| line.split_whitespace().nth(1))
-        .and_then(|code| code.parse::<u16>().ok())
-        .unwrap_or(500);
-
-    let decoded_body = if head.to_lowercase().contains("transfer-encoding: chunked") {
-        decode_chunked(body_part)
-    } else {
-        body_part.to_string()
-    };
-
-    let json_val = serde_json::from_str::<Value>(decoded_body.trim())
-        .unwrap_or_else(|_| json!({ "raw": decoded_body.trim() }));
-    Ok((status_code, json_val))
-}
-
-fn decode_chunked(raw: &str) -> String {
-    let mut out = String::new();
-    let mut rest = raw;
-    while let Some((size_hex, after)) = rest.split_once("\r\n") {
-        let Ok(len) = usize::from_str_radix(size_hex.trim(), 16) else {
-            break;
-        };
-        if len == 0 || after.len() < len {
-            break;
-        }
-        out.push_str(&after[..len]);
-        rest = after[len..].strip_prefix("\r\n").unwrap_or(&after[len..]);
-    }
-    out
+        .map_err(|e| format!("Failed to read HTTP response body: {e}"))?;
+    let json_val =
+        serde_json::from_str::<Value>(text.trim()).unwrap_or_else(|_| json!({ "raw": text.trim() }));
+    Ok((status, json_val))
 }
 
 #[cfg(test)]
@@ -357,6 +411,30 @@ mod tests {
     use std::sync::Arc;
     use tempfile::tempdir;
     use tokio::net::TcpListener;
+
+    #[test]
+    fn enforces_https_for_remote_urls_and_redacts_secrets() {
+        // Remote plaintext HTTP rejected by default
+        assert!(validate_api_transport("http://api.ptechstack.example:8080", false).is_err());
+        // Remote HTTPS accepted
+        assert!(validate_api_transport("https://api.ptechstack.example", false).is_ok());
+        // Local loopback HTTP accepted for dev
+        assert!(validate_api_transport("http://127.0.0.1:8080", false).is_ok());
+        assert!(validate_api_transport("http://localhost:8080", false).is_ok());
+
+        // Secret redaction & output byte cap
+        let raw = "Authorization: Bearer super_secret_tok\nghp_1234567890abcdef\nsk-live-abcdef\nnormal output";
+        let clean = truncate_and_redact_output(raw, 2048);
+        assert!(!clean.contains("super_secret_tok"));
+        assert!(!clean.contains("ghp_1234567890abcdef"));
+        assert!(!clean.contains("sk-live-abcdef"));
+        assert!(clean.contains("[REDACTED]"));
+        assert!(clean.contains("normal output"));
+
+        let huge = "a".repeat(500);
+        let clipped = truncate_and_redact_output(&huge, 64);
+        assert!(clipped.contains("output truncated"));
+    }
 
     #[tokio::test]
     async fn worker_claims_executes_safe_job_and_blocks_policy_violation() {
@@ -378,6 +456,8 @@ mod tests {
             hostname: "ci-runner".to_string(),
             workspace_root: tmp.path().to_path_buf(),
             poll_interval_ms: 250,
+            command_timeout_secs: 30,
+            allow_insecure_http: false,
         });
         runner.register().await.unwrap();
 
@@ -386,6 +466,7 @@ mod tests {
             &api_url,
             "/api/workers/jobs",
             None,
+            false,
             &json!({ "task_id": "TASK-W1", "commands": ["echo ptechstack-worker-ok"] }),
         )
         .await
@@ -408,6 +489,7 @@ mod tests {
             &api_url,
             "/api/workers/jobs",
             None,
+            false,
             &json!({ "task_id": "TASK-W2", "commands": ["psql -c 'DROP DATABASE prod'"] }),
         )
         .await

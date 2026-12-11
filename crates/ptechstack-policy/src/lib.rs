@@ -1,6 +1,8 @@
 pub mod rbac;
 
-pub use rbac::{RbacAction, RbacEnforcer, RbacError, WorkspaceRole};
+pub use rbac::{
+    PrincipalKind, RbacAction, RbacEnforcer, RbacError, ResourceScope, WorkspaceRole,
+};
 
 use ptechstack_core::{PolicyDefinition, UniversalSkill};
 use std::collections::BTreeSet;

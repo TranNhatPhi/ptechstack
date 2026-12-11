@@ -1,6 +1,12 @@
 # Changelog — Ptechstack
 
-All notable milestones of **Ptechstack** from initial release through **v1.5.1**.
+All notable milestones of **Ptechstack** from initial release through **v1.5.2**.
+
+## [1.5.2] — Complete Security Audit Remediation (PS-001 → PS-012 Closed)
+- **Worker Pure-Rust TLS (`reqwest` + `rustls-tls`) & Execution Limits (`PS-005`, `PS-011`)**: Replaced raw plaintext `TcpStream` HTTP client in `ptechstack-worker` with pure-Rust `rustls-tls` HTTPS client, enforcing `https://` for all remote non-loopback hosts, adding per-command execution timeout (`PTECHSTACK_JOB_TIMEOUT_SECS`, default 300s), 64 KiB output byte cap, and automatic secret redaction (`Bearer`, `ghp_`, `github_pat_`, `sk-`, `AKIA`).
+- **API Token Role Lock & Isolated Worker Credentials (`PS-002`, `PS-010`)**: `PTECHSTACK_API_TOKEN` now ALWAYS resolves to server-side `api_token_role` (never trusts client `X-Ptechstack-Role` header in any mode). Added dedicated `PTECHSTACK_WORKER_TOKEN` (`PrincipalKind::Worker`) isolated strictly to `RbacAction::ExecuteWorkerJob` and `ViewResults`.
+- **Resource-Scoped Multi-Tenant RBAC (`PS-010`)**: Added `PrincipalKind::{User, Service, Worker, Publisher}`, `ResourceScope { org_id, project_id }`, and `RbacEnforcer::check_scoped(...)` preventing cross-organization access and principal privilege escalation.
+- **Explicit PostgreSQL Persistence Failure Propagation (`PS-008`) & Honest OAuth Status (`PS-003`)**: Removed silent `let _ = pg.upsert_task(...)` error swallowing in `apps/api` (now returns HTTP `503 Service Unavailable` when Team/Postgres writes fail), and clarified GitHub OAuth status as `authorize_url_only` in `/api/auth/providers`.
 
 ## [1.5.1] — P0/P1 Security Hardening & Production Reliability
 - **PolicyEngine Security Hardening (`crates/ptechstack-policy`)**:

@@ -20,8 +20,10 @@ pub enum DeploymentMode {
 pub struct AuthConfig {
     pub deployment_mode: DeploymentMode,
     pub api_token: Option<String>,
-    /// Server-side role bound to `api_token` in Production mode (prevents client X-Ptechstack-Role spoofing).
+    /// Server-side role bound to `api_token` (client X-Ptechstack-Role header is NEVER trusted when api_token is used).
     pub api_token_role: Option<WorkspaceRole>,
+    /// Dedicated isolated credential for remote worker nodes (`PrincipalKind::Worker` — ExecuteWorkerJob + ViewResults only).
+    pub worker_token: Option<String>,
     pub oidc_issuer: Option<String>,
     pub oidc_audience: Option<String>,
     pub oidc_hmac_secret: Option<String>,
@@ -65,6 +67,7 @@ impl AuthConfig {
             deployment_mode,
             api_token: non_empty("PTECHSTACK_API_TOKEN"),
             api_token_role,
+            worker_token: non_empty("PTECHSTACK_WORKER_TOKEN"),
             oidc_issuer: non_empty("PTECHSTACK_OIDC_ISSUER"),
             oidc_audience: non_empty("PTECHSTACK_OIDC_AUDIENCE"),
             oidc_hmac_secret: non_empty("PTECHSTACK_OIDC_HMAC_SECRET"),
@@ -74,11 +77,12 @@ impl AuthConfig {
         }
     }
 
-    /// Fail-closed auth requirement: Production mode OR any configured auth provider (including GitHub OAuth)
+    /// Fail-closed auth requirement: Production mode OR any configured auth provider (including GitHub OAuth or worker token)
     /// MUST require authentication and never silently drop into local unauthenticated header mode.
     pub fn requires_auth(&self) -> bool {
         self.deployment_mode == DeploymentMode::Production
             || self.api_token.is_some()
+            || self.worker_token.is_some()
             || self.oidc_hmac_secret.is_some()
             || self.github_client_id.is_some()
     }
@@ -109,11 +113,14 @@ impl AuthConfig {
         if self.api_token.is_some() {
             modes.push("bearer_token");
         }
+        if self.worker_token.is_some() {
+            modes.push("worker_token");
+        }
         if self.oidc_hmac_secret.is_some() {
             modes.push("oidc_jwt_hs256");
         }
         if self.github_client_id.is_some() {
-            modes.push("github_oauth");
+            modes.push("github_oauth_redirect");
         }
         if modes.is_empty() {
             modes.push("local_header");

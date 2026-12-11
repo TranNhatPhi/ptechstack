@@ -2,7 +2,7 @@ pub mod auth;
 pub mod db;
 pub mod workers;
 
-use crate::auth::{parse_role_str, role_to_str, AuthConfig, AuthIdentity, DeploymentMode};
+use crate::auth::{parse_role_str, role_to_str, AuthConfig, AuthIdentity};
 use crate::db::PostgresRepo;
 use crate::workers::{WorkerJobStatus, WorkerStore};
 use axum::extract::{Path as AxumPath, State};
@@ -15,7 +15,9 @@ use ptechstack_core::{
     CheckResult, EvidenceReport, ProjectConfig, TaskContract, TaskRun, TaskState, WorkflowTier,
 };
 use ptechstack_eval::EvaluationEngine;
-use ptechstack_policy::{RbacAction, RbacEnforcer, WorkspaceRole};
+use ptechstack_policy::{
+    PrincipalKind, RbacAction, RbacEnforcer, ResourceScope, WorkspaceRole,
+};
 use ptechstack_registry::{load_marketplace_index, Registry};
 use ptechstack_workflow::{
     build_handoff_packet, detect_git_head_sha, TaskStore, TelemetryLogger, WorkflowEngine,
@@ -158,15 +160,24 @@ async fn authenticate_and_authorize(
         .and_then(|s| s.strip_prefix("Bearer "))
         .map(str::trim);
 
-    let (identity, role) = if let Some(token) = bearer {
-        if state.auth.api_token.as_deref() == Some(token) {
-            // P0 Fix: In Production mode, NEVER trust client-supplied X-Ptechstack-Role header.
-            let role = if state.auth.deployment_mode == DeploymentMode::Production {
-                state.auth.api_token_role.unwrap_or(WorkspaceRole::Developer)
-            } else {
-                parse_header_role(headers)?
-            };
+    let (principal_kind, identity, role) = if let Some(token) = bearer {
+        if state.auth.worker_token.as_deref() == Some(token) {
             (
+                PrincipalKind::Worker,
+                AuthIdentity {
+                    subject: "worker-token".to_string(),
+                    email: None,
+                    auth_method: "worker_token".to_string(),
+                    role: "developer".to_string(),
+                    groups: vec!["workers".to_string()],
+                },
+                WorkspaceRole::Developer,
+            )
+        } else if state.auth.api_token.as_deref() == Some(token) {
+            // PS-002 Fix: NEVER trust client-supplied X-Ptechstack-Role header when authenticated via API token.
+            let role = state.auth.api_token_role.unwrap_or(WorkspaceRole::Developer);
+            (
+                PrincipalKind::Service,
                 AuthIdentity {
                     subject: "api-token".to_string(),
                     email: None,
@@ -177,13 +188,14 @@ async fn authenticate_and_authorize(
                 role,
             )
         } else if state.auth.oidc_hmac_secret.is_some() {
-            state.auth.verify_oidc_jwt(token).map_err(|err| {
+            let (id, r) = state.auth.verify_oidc_jwt(token).map_err(|err| {
                 (
                     StatusCode::UNAUTHORIZED,
                     Json(json!({ "error": format!("OIDC authentication failed: {err}") })),
                 )
                     .into_response()
-            })?
+            })?;
+            (PrincipalKind::User, id, r)
         } else {
             return Err((
                 StatusCode::UNAUTHORIZED,
@@ -200,6 +212,7 @@ async fn authenticate_and_authorize(
     } else {
         let role = parse_header_role(headers)?;
         (
+            PrincipalKind::User,
             AuthIdentity {
                 subject: "local-dev".to_string(),
                 email: None,
@@ -211,7 +224,8 @@ async fn authenticate_and_authorize(
         )
     };
 
-    if let Err(err) = RbacEnforcer::check(role, action) {
+    let scope = ResourceScope::default();
+    if let Err(err) = RbacEnforcer::check_scoped(principal_kind, role, &scope, action, &scope) {
         state
             .record_audit(
                 &identity.subject,
@@ -274,7 +288,9 @@ async fn get_auth_providers(State(state): State<Arc<ApiState>>) -> Json<Value> {
         },
         "github_oauth": {
             "enabled": state.auth.github_client_id.is_some(),
-            "authorize_url": state.auth.github_authorize_url()
+            "status": "authorize_url_only",
+            "authorize_url": state.auth.github_authorize_url(),
+            "note": "Use OIDC JWT (PTECHSTACK_OIDC_HMAC_SECRET) or an OAuth reverse proxy for callback token exchange."
         }
     }))
 }
@@ -426,7 +442,13 @@ async fn create_task(
             .into_response()
     })?;
     if let Some(pg) = &state.db {
-        let _ = pg.upsert_task(&run, tier_str).await;
+        pg.upsert_task(&run, tier_str).await.map_err(|e| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({ "error": format!("PostgreSQL persistence failed: {e}") })),
+            )
+                .into_response()
+        })?;
     }
     state
         .record_audit(
@@ -476,7 +498,13 @@ async fn approve_task(
             .into_response()
     })?;
     if let Some(pg) = &state.db {
-        let _ = pg.upsert_task(&run, "standard").await;
+        pg.upsert_task(&run, "standard").await.map_err(|e| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({ "error": format!("PostgreSQL persistence failed: {e}") })),
+            )
+                .into_response()
+        })?;
     }
     state
         .record_audit(
@@ -525,7 +553,13 @@ async fn cancel_task(
             .into_response()
     })?;
     if let Some(pg) = &state.db {
-        let _ = pg.upsert_task(&run, "standard").await;
+        pg.upsert_task(&run, "standard").await.map_err(|e| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({ "error": format!("PostgreSQL persistence failed: {e}") })),
+            )
+                .into_response()
+        })?;
     }
     state
         .record_audit(
@@ -670,7 +704,7 @@ async fn register_worker(
     Json(payload): Json<RegisterWorkerPayload>,
 ) -> Result<Json<Value>, Response> {
     let (identity, role) =
-        authenticate_and_authorize(&state, &headers, RbacAction::CreateTask).await?;
+        authenticate_and_authorize(&state, &headers, RbacAction::ExecuteWorkerJob).await?;
     let store = WorkerStore::new(&state.project_root);
     let node = store
         .register_worker(payload.worker_id.clone(), payload.hostname, payload.capabilities)
@@ -756,7 +790,7 @@ async fn claim_worker_job(
     headers: HeaderMap,
     Json(payload): Json<ClaimJobPayload>,
 ) -> Result<Json<Value>, Response> {
-    authenticate_and_authorize(&state, &headers, RbacAction::CreateTask).await?;
+    authenticate_and_authorize(&state, &headers, RbacAction::ExecuteWorkerJob).await?;
     let store = WorkerStore::new(&state.project_root);
     let job = store.claim_next_job(&payload.worker_id).map_err(|e| {
         (
@@ -782,7 +816,7 @@ async fn heartbeat_worker_job(
     AxumPath(job_id): AxumPath<String>,
     Json(payload): Json<HeartbeatJobPayload>,
 ) -> Result<Json<Value>, Response> {
-    authenticate_and_authorize(&state, &headers, RbacAction::CreateTask).await?;
+    authenticate_and_authorize(&state, &headers, RbacAction::ExecuteWorkerJob).await?;
     let store = WorkerStore::new(&state.project_root);
     let result = store
         .heartbeat_job(
@@ -832,7 +866,7 @@ async fn complete_worker_job(
     Json(payload): Json<CompleteJobPayload>,
 ) -> Result<Json<Value>, Response> {
     let (identity, role) =
-        authenticate_and_authorize(&state, &headers, RbacAction::CreateTask).await?;
+        authenticate_and_authorize(&state, &headers, RbacAction::ExecuteWorkerJob).await?;
     let store = WorkerStore::new(&state.project_root);
     let status = if payload.rejected_by_policy {
         WorkerJobStatus::Rejected
@@ -915,7 +949,7 @@ async fn complete_worker_job(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::auth::{parse_role_map, sign_test_hs256_jwt};
+    use crate::auth::{parse_role_map, sign_test_hs256_jwt, DeploymentMode};
     use axum::body::Body;
     use axum::http::Request;
     use http_body_util::BodyExt;
@@ -1092,5 +1126,66 @@ mod tests {
         let bytes = res.into_body().collect().await.unwrap().to_bytes();
         let me: Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(me["identity"]["role"], "developer");
+    }
+
+    #[tokio::test]
+    async fn worker_token_is_isolated_from_task_approval_and_api_token_ignores_owner_header() {
+        let tmp = tempdir().unwrap();
+        let auth = AuthConfig {
+            api_token: Some("dev-api-token".to_string()),
+            worker_token: Some("isolated-worker-token".to_string()),
+            ..Default::default()
+        };
+        let state = Arc::new(ApiState::with_config(tmp.path().to_path_buf(), auth, None));
+        let app = build_router(state);
+
+        // 1. Even in Development mode, API token MUST ignore client `X-Ptechstack-Role: owner`
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/auth/whoami")
+                    .header("authorization", "Bearer dev-api-token")
+                    .header("x-ptechstack-role", "owner")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let me: Value = serde_json::from_slice(&res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+        assert_eq!(me["identity"]["role"], "developer");
+
+        // 2. Worker token can claim worker jobs (200 OK), but is FORBIDDEN from creating tasks (403)
+        let claim_res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/workers/claim")
+                    .header("authorization", "Bearer isolated-worker-token")
+                    .header("content-type", "application/json")
+                    .body(Body::from(r#"{"worker_id":"w1"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(claim_res.status(), StatusCode::OK);
+
+        let create_res = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/tasks")
+                    .header("authorization", "Bearer isolated-worker-token")
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        r#"{"task_id":"T-BAD","title":"x","objective":"y"}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(create_res.status(), StatusCode::FORBIDDEN);
     }
 }

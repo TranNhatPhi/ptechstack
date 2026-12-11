@@ -12,6 +12,7 @@ path = "src/main.rs"
 ptechstack-core = { workspace = true }
 ptechstack-policy = { workspace = true }
 ptechstack-registry = { workspace = true }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { version = "1.43", features = ["macros", "rt-multi-thread", "net", "io-util", "time", "process"] }
