@@ -1,12 +1,13 @@
 // Ptechstack Interactive Landing Page Logic
 
 const INSTALL_COMMANDS = {
+  npm: "npm install -g ptechstack",
   windows:
     "irm https://raw.githubusercontent.com/TranNhatPhi/ptechstack/main/scripts/install.ps1 | iex",
   unix: "curl -fsSL https://raw.githubusercontent.com/TranNhatPhi/ptechstack/main/scripts/install.sh | bash",
-  mcp: "claude mcp add ptechstack -- ptechstack mcp",
+  mcp: "claude mcp add ptechstack -- npx -y ptechstack mcp",
   quickstart:
-    "ptechstack init && ptechstack install github:TranNhatPhi/ptechstack --subdir registry && ptechstack sync --compact && ptechstack budget",
+    "npx ptechstack init && npx ptechstack add core && npx ptechstack sync --compact && npx ptechstack budget",
 };
 
 const ADAPTER_PREVIEWS = {

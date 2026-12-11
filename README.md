@@ -97,15 +97,25 @@ Estimated per-turn input token savings:             88.6%
 
 ## Quick Start
 
-### 1. Install `ptechstack` CLI (1-line install, no Rust required)
+### 1. Install `ptechstack` (NPM / `npx` recommended — or 1-line binary installer, no Rust required)
 
-**Windows (PowerShell):**
+**NPM / `npx` (Windows, macOS & Linux — installs `ptechstack`, `ptechstack-api` & `ptechstack-worker` with SHA-256 verification):**
+
+```bash
+# Install globally
+npm install -g ptechstack
+
+# Or run immediately without global install
+npx ptechstack doctor --fix
+```
+
+**Windows (PowerShell direct binary):**
 
 ```powershell
 irm https://raw.githubusercontent.com/TranNhatPhi/ptechstack/main/scripts/install.ps1 | iex
 ```
 
-**macOS & Linux:**
+**macOS & Linux (direct binary):**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/TranNhatPhi/ptechstack/main/scripts/install.sh | bash
@@ -128,8 +138,8 @@ cargo build --release -p ptechstack-cli
 # Initialize ptechstack.yaml in your project
 ptechstack init
 
-# Install the built-in 5 core skills, 5 workflows, and baseline safety policy directly from GitHub
-ptechstack install github:TranNhatPhi/ptechstack --subdir registry
+# Install the built-in 5 core skills, 5 workflows, and baseline safety policy (short alias)
+ptechstack add core
 
 # Compile ultra-lean Progressive Disclosure indexes to Claude Code, Gemini CLI, Codex, and ChatGPT Web
 ptechstack sync --compact
@@ -141,11 +151,11 @@ ptechstack budget
 ### 3. Install Official Stack & Community Packs
 
 ```bash
-# Mix & match official packs for your stack (all validated before registration)
-ptechstack install github:TranNhatPhi/ptechstack-claude-pack      # Subagent review & security audit
-ptechstack install github:TranNhatPhi/ptechstack-nextjs-pack      # Next.js App Router, TS & perf/a11y
-ptechstack install github:TranNhatPhi/ptechstack-python-ai-pack   # Python AI/LLM evals & token safety
-ptechstack install github:TranNhatPhi/ptechstack-rust-pack        # Idiomatic Rust, async & unsafe review
+# Mix & match official packs with short aliases (or any `github:<owner>/<repo>`)
+ptechstack add claude       # Subagent review & security audit
+ptechstack add nextjs       # Next.js App Router, TS & perf/a11y
+ptechstack add python-ai    # Python AI/LLM evals & token safety
+ptechstack add rust         # Idiomatic Rust, async & unsafe review
 
 # Re-sync all 4 AI adapters in compact mode
 ptechstack sync --compact
@@ -193,13 +203,13 @@ Ptechstack includes a **dual-transport Model Context Protocol (MCP) server** exp
   ```bash
   claude mcp add ptechstack -- ptechstack mcp
   ```
-- **Claude Desktop / Gemini CLI / Codex (`stdio`, zero Node/Python required):**
+- **Claude Desktop / Cursor / Windsurf / Gemini CLI / Codex (`npx` or native binary `stdio`):**
   ```json
   {
     "mcpServers": {
       "ptechstack": {
-        "command": "ptechstack",
-        "args": ["mcp", "--path", "/path/to/your-repo"]
+        "command": "npx",
+        "args": ["-y", "ptechstack", "mcp", "--path", "/path/to/your-repo"]
       }
     }
   }
@@ -335,6 +345,7 @@ ptechstack/
 │   └── ptechstack-eval/                  # 4-dimension Evaluation Benchmark Engine & CI quality gate (0-100 / A-F)
 ├── adapters/                         # Declarative adapter capability manifests
 ├── packages/
+│   ├── npm-cli/                      # Zero-dependency NPM wrapper (`npm install -g ptechstack` / `npx ptechstack`)
 │   ├── skill-schema/                 # JSON Schema + TypeScript types for Universal Skill Format
 │   └── workflow-schema/              # JSON Schema + TypeScript types for Workflows & Task Contracts
 ├── registry/                         # Built-in One Source of Truth (5 skills, 5 workflows, 3 agents, safety policy)

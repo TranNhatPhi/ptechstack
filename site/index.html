@@ -51,13 +51,14 @@
         <!-- 1-Line Install Switcher -->
         <div class="install-box">
           <div class="install-tabs" role="tablist">
-            <button class="tab-btn active" data-install="windows" type="button">Windows (PowerShell)</button>
+            <button class="tab-btn active" data-install="npm" type="button">NPM / npx</button>
+            <button class="tab-btn" data-install="windows" type="button">Windows (PowerShell)</button>
             <button class="tab-btn" data-install="unix" type="button">macOS &amp; Linux</button>
             <button class="tab-btn" data-install="mcp" type="button">Claude Code MCP</button>
             <button class="tab-btn" data-install="quickstart" type="button">Quick Start</button>
           </div>
           <div class="install-cmd-row">
-            <code id="install-cmd">irm https://raw.githubusercontent.com/TranNhatPhi/ptechstack/main/scripts/install.ps1 | iex</code>
+            <code id="install-cmd">npm install -g ptechstack</code>
             <button class="copy-btn" id="copy-install-btn" type="button">Copy</button>
           </div>
         </div>

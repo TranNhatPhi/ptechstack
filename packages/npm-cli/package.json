@@ -1,0 +1,47 @@
+{
+  "name": "ptechstack",
+  "version": "1.0.1",
+  "description": "Cut always-on AI input token bloat by ~88.6% and sync Agent Skills, workflows, MCP & hard safety policies across Claude Code, Gemini CLI, OpenAI Codex, and ChatGPT Web.",
+  "license": "MIT",
+  "author": "Ptechstack Contributors",
+  "homepage": "https://trannhatphi.github.io/ptechstack",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TranNhatPhi/ptechstack.git",
+    "directory": "packages/npm-cli"
+  },
+  "bugs": {
+    "url": "https://github.com/TranNhatPhi/ptechstack/issues"
+  },
+  "keywords": [
+    "ptechstack",
+    "claude-code",
+    "gemini-cli",
+    "codex",
+    "chatgpt",
+    "mcp",
+    "agent-skills",
+    "token-optimization",
+    "ai-agents",
+    "rust-cli"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "ptechstack": "./bin/ptechstack.js",
+    "ptechstack-api": "./bin/ptechstack-api.js",
+    "ptechstack-worker": "./bin/ptechstack-worker.js"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "scripts/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "postinstall": "node scripts/postinstall.js",
+    "test": "node test.mjs"
+  }
+}

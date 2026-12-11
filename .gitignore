@@ -7,6 +7,7 @@ node_modules/
 dist/
 .next/
 *.tsbuildinfo
+packages/npm-cli/vendor/
 
 # Local Ptechstack runtime outputs
 .ptechstack/runs/

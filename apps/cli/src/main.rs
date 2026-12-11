@@ -163,9 +163,10 @@ enum Commands {
         from_registry: Option<PathBuf>,
     },
 
-    /// Install a community or private Ptechstack skill pack from GitHub (github:owner/repo), git URL, or local path
+    /// Install a community or official Ptechstack skill pack (e.g. `ptechstack add claude`, `nextjs`, `rust`, `core`, or `github:owner/repo`)
+    #[command(visible_alias = "add")]
     Install {
-        /// Pack source: github:owner/repo[@ref], https://github.com/owner/repo.git, or ./local-pack
+        /// Pack alias (core, claude, nextjs, python-ai, rust, template), github:owner/repo[@ref], git URL, or ./local-pack
         source: String,
         #[arg(long, default_value = ".")]
         path: PathBuf,
@@ -838,8 +839,9 @@ fn cmd_init(root: &Path, name: Option<String>, from_registry: Option<PathBuf>) -
 }
 
 fn cmd_install(root: &Path, source: &str, subdir: Option<String>) -> Result<()> {
+    let (resolved_source, subdir) = resolve_pack_alias(source, subdir);
     let mut config = load_or_default_config(root)?;
-    let parsed = parse_pack_source(source)?;
+    let parsed = parse_pack_source(&resolved_source)?;
     let kind = parsed.kind;
     let pack_name = parsed.name;
     let location = parsed.location;
@@ -1743,4 +1745,62 @@ fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn resolve_pack_alias(source: &str, subdir: Option<String>) -> (String, Option<String>) {
+    match source.trim().to_lowercase().as_str() {
+        "core" | "registry" => (
+            "github:TranNhatPhi/ptechstack".to_string(),
+            subdir.or_else(|| Some("registry".to_string())),
+        ),
+        "claude" | "claude-code" => (
+            "github:TranNhatPhi/ptechstack-claude-pack".to_string(),
+            subdir,
+        ),
+        "nextjs" | "next" => (
+            "github:TranNhatPhi/ptechstack-nextjs-pack".to_string(),
+            subdir,
+        ),
+        "python-ai" | "python" => (
+            "github:TranNhatPhi/ptechstack-python-ai-pack".to_string(),
+            subdir,
+        ),
+        "rust" => (
+            "github:TranNhatPhi/ptechstack-rust-pack".to_string(),
+            subdir,
+        ),
+        "template" => (
+            "github:TranNhatPhi/ptechstack-pack-template".to_string(),
+            subdir,
+        ),
+        _ => (source.to_string(), subdir),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolves_official_short_pack_aliases() {
+        let (src, sub) = resolve_pack_alias("core", None);
+        assert_eq!(src, "github:TranNhatPhi/ptechstack");
+        assert_eq!(sub.as_deref(), Some("registry"));
+
+        let (src2, sub2) = resolve_pack_alias("claude", None);
+        assert_eq!(src2, "github:TranNhatPhi/ptechstack-claude-pack");
+        assert!(sub2.is_none());
+
+        let (src3, _) = resolve_pack_alias("nextjs", None);
+        assert_eq!(src3, "github:TranNhatPhi/ptechstack-nextjs-pack");
+
+        let (src4, _) = resolve_pack_alias("python-ai", None);
+        assert_eq!(src4, "github:TranNhatPhi/ptechstack-python-ai-pack");
+
+        let (src5, _) = resolve_pack_alias("rust", None);
+        assert_eq!(src5, "github:TranNhatPhi/ptechstack-rust-pack");
+
+        let (raw, _) = resolve_pack_alias("github:someone/custom-pack", None);
+        assert_eq!(raw, "github:someone/custom-pack");
+    }
 }

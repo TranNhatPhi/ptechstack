@@ -29,6 +29,8 @@ jobs:
         run: node extensions/jetbrains/test.mjs
       - name: Verify Kubernetes Helm Chart structure & security contexts
         run: node deploy/helm/verify-chart.mjs
+      - name: Run NPM CLI wrapper package tests (bin shims & SHA-256)
+        run: node packages/npm-cli/test.mjs
 
   rust:
     name: Rust Build, Test & CLI Validate

@@ -1,6 +1,11 @@
 # Changelog — Ptechstack
 
-All notable milestones of **Ptechstack** from initial release through **v1.0.0 GA**.
+All notable milestones of **Ptechstack** from initial release through **v1.0.1**.
+
+## [1.0.1] — NPM / `npx` Distribution & Short Pack Aliases
+- **Zero-Dependency NPM CLI Package (`packages/npm-cli/` → `ptechstack`)**: Install globally via `npm install -g ptechstack` or run directly with `npx ptechstack doctor --fix` / `npx -y ptechstack mcp`. Automatically downloads and SHA-256 verifies all 3 prebuilt native Rust binaries (`ptechstack`, `ptechstack-api`, `ptechstack-worker`) for Windows, macOS (arm64/x64), and Linux.
+- **Short Pack Aliases & `add` Command**: Added `ptechstack add` (alias for `install`) plus short aliases (`core`, `claude`, `nextjs`, `python-ai`, `rust`, `template`) so installing stacks is as simple as `ptechstack add claude`.
+- **Automated NPM Release Workflow**: Added `publish-npm` job to `.github/workflows/release.yml` (publishes automatically on `v*` tags when `NPM_TOKEN` secret is set).
 
 ## [1.0.0] — General Availability (GA)
 - **Cryptographic Community Pack Signing (`ptechstack sign` & `ptechstack verify-pack`)**: Pure-Rust Merkle SHA-256 file manifest + HMAC-SHA256 cryptographic signature (`ptechstack-pack.sig.json`) with tamper, missing-file, and injected-file detection.
