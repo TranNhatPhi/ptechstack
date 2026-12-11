@@ -12,7 +12,7 @@ import readline from "node:readline";
 
 export const MCP_PROTOCOL_VERSION = "2024-11-05";
 export const SERVER_NAME = "ptechstack-mcp";
-export const SERVER_VERSION = "0.4.0";
+export const SERVER_VERSION = "1.4.0";
 
 export const TOOLS = [
   {
@@ -271,7 +271,14 @@ export function createMcpHandler(projectRoot) {
       case "ptechstack.get_token_budget": {
         const maxAlwaysOn = Number(args.max_always_on || 800);
         const alwaysOnFiles = [];
-        for (const rel of ["CLAUDE.md", "GEMINI.md", "AGENTS.md"]) {
+        for (const rel of [
+          "CLAUDE.md",
+          "GEMINI.md",
+          "AGENTS.md",
+          path.join(".cursor", "rules", "ptechstack-core.mdc"),
+          path.join(".github", "copilot-instructions.md"),
+          path.join(".windsurf", "rules", "ptechstack-core.md"),
+        ]) {
           const full = path.join(root, rel);
           if (fs.existsSync(full)) {
             const content = fs.readFileSync(full, "utf8");

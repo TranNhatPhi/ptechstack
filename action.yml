@@ -1,0 +1,130 @@
+name: "Ptechstack Token Budget & Eval Gate"
+description: "Audit AI rule files (CLAUDE.md, GEMINI.md, AGENTS.md, Cursor, Copilot, Windsurf), enforce Progressive Disclosure token budgets, and run 4-dimension Evaluation Gates in CI."
+author: "Ptechstack Contributors"
+
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  version:
+    description: "Ptechstack release version tag to install (e.g. 'latest' or 'v1.4.0')"
+    required: false
+    default: "latest"
+  working-directory:
+    description: "Workspace path to audit"
+    required: false
+    default: "."
+  max-always-on:
+    description: "Maximum allowed average always-on tokens per turn"
+    required: false
+    default: "800"
+  min-score:
+    description: "Minimum Evaluation Benchmark score (0-100) required to pass CI (0 disables gate)"
+    required: false
+    default: "0"
+  validate-registry:
+    description: "Run `ptechstack validate` before auditing budget/eval"
+    required: false
+    default: "true"
+  comment-pr:
+    description: "Post/update a Markdown Token Budget & Eval summary comment on Pull Requests (requires pull-requests: write permission)"
+    required: false
+    default: "true"
+
+outputs:
+  eval-score:
+    description: "Evaluation Benchmark total score (0-100)"
+    value: ${{ steps.audit.outputs.eval_score }}
+  eval-grade:
+    description: "Evaluation Benchmark letter grade (A-F)"
+    value: ${{ steps.audit.outputs.eval_grade }}
+  avg-always-on-tokens:
+    description: "Average always-on tokens/turn across synced AI rule files"
+    value: ${{ steps.audit.outputs.avg_tokens }}
+  savings-percent:
+    description: "Estimated per-turn token savings percentage"
+    value: ${{ steps.audit.outputs.savings_percent }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install Ptechstack prebuilt binary
+      shell: bash
+      env:
+        PTECHSTACK_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        if command -v ptechstack >/dev/null 2>&1; then
+          echo "Using preinstalled $(ptechstack --version)"
+          exit 0
+        fi
+        curl -fsSL https://raw.githubusercontent.com/TranNhatPhi/ptechstack/main/scripts/install.sh | sh
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+    - name: Run Ptechstack Validate, Token Budget & Evaluation Gate
+      id: audit
+      shell: bash
+      env:
+        WORKDIR: ${{ inputs.working-directory }}
+        MAX_ALWAYS_ON: ${{ inputs.max-always-on }}
+        MIN_SCORE: ${{ inputs.min-score }}
+        VALIDATE_REGISTRY: ${{ inputs.validate-registry }}
+      run: |
+        set -euo pipefail
+        cd "$WORKDIR"
+
+        if [ "$VALIDATE_REGISTRY" = "true" ] && [ -d "registry" -o -d ".ptechstack/registry" ]; then
+          ptechstack validate
+        fi
+
+        BUDGET_JSON=$(ptechstack budget --max-always-on "$MAX_ALWAYS_ON" --json)
+        EVAL_JSON=$(ptechstack eval --json)
+
+        AVG_TOKENS=$(node -e "const d = JSON.parse(process.argv[1]); console.log(d.average_always_on_tokens ?? 0);" "$BUDGET_JSON")
+        SAVINGS=$(node -e "const d = JSON.parse(process.argv[1]); console.log((d.estimated_savings_percent ?? 0).toFixed(1));" "$BUDGET_JSON")
+        SCORE=$(node -e "const d = JSON.parse(process.argv[1]); console.log(d.total_score ?? 0);" "$EVAL_JSON")
+        GRADE=$(node -e "const d = JSON.parse(process.argv[1]); console.log(d.grade ?? 'N/A');" "$EVAL_JSON")
+
+        echo "avg_tokens=$AVG_TOKENS" >> "$GITHUB_OUTPUT"
+        echo "savings_percent=$SAVINGS" >> "$GITHUB_OUTPUT"
+        echo "eval_score=$SCORE" >> "$GITHUB_OUTPUT"
+        echo "eval_grade=$GRADE" >> "$GITHUB_OUTPUT"
+
+        SUMMARY_MD=$(cat <<EOF
+        <!-- ptechstack-ci-gate -->
+        ### Ptechstack Token Budget & Evaluation Gate
+
+        | Metric | Value | Threshold |
+        | --- | --- | --- |
+        | **Evaluation Grade** | **Grade ${GRADE} (${SCORE}/100)** | min \`${MIN_SCORE}\` |
+        | **Always-on Avg Overhead** | **~${AVG_TOKENS} tokens/turn** | max \`${MAX_ALWAYS_ON}\` |
+        | **Progressive Disclosure Savings** | **${SAVINGS}%** | vs monolithic baseline |
+
+        > Powered by [Ptechstack](https://github.com/TranNhatPhi/ptechstack) — run \`npx ptechstack doctor --fix\` locally to optimize all 7 AI adapters.
+        EOF
+        )
+
+        echo "$SUMMARY_MD" >> "$GITHUB_STEP_SUMMARY"
+        echo "$SUMMARY_MD" > /tmp/ptechstack-pr-comment.md
+
+        if [ "$MIN_SCORE" -gt 0 ] && [ "$SCORE" -lt "$MIN_SCORE" ]; then
+          echo "::error::Ptechstack Evaluation Score ${SCORE}/100 is below min-score ${MIN_SCORE}"
+          exit 1
+        fi
+
+    - name: Comment Token Budget & Eval Summary on Pull Request
+      if: ${{ inputs.comment-pr == 'true' && github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+        if ! command -v gh >/dev/null 2>&1 || [ -z "$GH_TOKEN" ]; then
+          echo "Skipping PR comment (gh CLI or GITHUB_TOKEN unavailable)."
+          exit 0
+        fi
+        gh pr comment "$PR_NUMBER" --repo "$REPO" --body-file /tmp/ptechstack-pr-comment.md --edit-last || \
+          gh pr comment "$PR_NUMBER" --repo "$REPO" --body-file /tmp/ptechstack-pr-comment.md || true

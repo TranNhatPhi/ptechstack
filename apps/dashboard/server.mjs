@@ -309,7 +309,7 @@ function computeLiveEvaluation(projectRoot) {
   )
     ? 20
     : 0;
-  const parityScore = syncedCount * 5;
+  const parityScore = Math.min(20, Math.round((syncedCount / Math.max(1, adapters.length)) * 20));
   const total = tokenScore + evidenceScore + policyScore + parityScore;
   const grade =
     total >= 90 ? "A" : total >= 80 ? "B" : total >= 70 ? "C" : total >= 60 ? "D" : "F";
@@ -341,7 +341,7 @@ function computeLiveEvaluation(projectRoot) {
         name: "cross_ai_parity",
         score: parityScore,
         max_score: 20,
-        summary: `${syncedCount}/4 AI adapters synced`,
+        summary: `${syncedCount}/${adapters.length} AI adapters synced`,
       },
     ],
   };
@@ -352,81 +352,47 @@ function sendJson(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-const MARKETPLACE_CATALOG = [
-  {
-    id: "ptechstack-core",
-    name: "Ptechstack Core Registry",
-    category: "core",
-    source: "github:TranNhatPhi/ptechstack",
-    subdir: "registry",
-    install_cmd: "ptechstack install github:TranNhatPhi/ptechstack --subdir registry",
-    description:
-      "5 foundational cross-AI skills (feature-planning, TDD, systematic-debugging, code-review, verification-before-completion), 5 workflows, and baseline safety policy.",
-    skills: [
-      "feature-planning",
-      "test-driven-development",
-      "systematic-debugging",
-      "code-review",
-      "verification-before-completion",
-    ],
-    verified: true,
-  },
-  {
-    id: "ptechstack-claude-pack",
-    name: "Ptechstack + Claude Code Pack",
-    category: "claude",
-    source: "github:TranNhatPhi/ptechstack-claude-pack",
-    install_cmd: "ptechstack install github:TranNhatPhi/ptechstack-claude-pack",
-    description:
-      "Official Claude Code companion pack with subagent read-only review, security audit checklist, and Claude-optimized workflows.",
-    skills: ["claude-subagent-review", "security-audit"],
-    verified: true,
-  },
-  {
-    id: "ptechstack-nextjs-pack",
-    name: "Next.js App Router & TypeScript Pack",
-    category: "frontend",
-    source: "github:TranNhatPhi/ptechstack-nextjs-pack",
-    install_cmd: "ptechstack install github:TranNhatPhi/ptechstack-nextjs-pack",
-    description:
-      "App Router architecture, Server/Client boundaries, Core Web Vitals & accessibility review skills.",
-    skills: ["nextjs-app-router", "frontend-perf-a11y"],
-    verified: true,
-  },
-  {
-    id: "ptechstack-python-ai-pack",
-    name: "Python AI & LLM Engineering Pack",
-    category: "ai-ml",
-    source: "github:TranNhatPhi/ptechstack-python-ai-pack",
-    install_cmd: "ptechstack install github:TranNhatPhi/ptechstack-python-ai-pack",
-    description:
-      "Typed Pydantic pipelines, LLM eval harnesses, and cost/latency audit skills for Python AI teams.",
-    skills: ["python-llm-pipeline", "llm-eval-cost-review"],
-    verified: true,
-  },
-  {
-    id: "ptechstack-rust-pack",
-    name: "Rust Systems & Backend Pack",
-    category: "rust",
-    source: "github:TranNhatPhi/ptechstack-rust-pack",
-    install_cmd: "ptechstack install github:TranNhatPhi/ptechstack-rust-pack",
-    description:
-      "Idiomatic Rust error handling, async Tokio safety, zero-warning Clippy verification, and security audit skills.",
-    skills: ["rust-systems-implementation", "rust-clippy-security-review"],
-    verified: true,
-  },
-  {
-    id: "ptechstack-pack-template",
-    name: "Community Pack Starter Template",
-    category: "template",
-    source: "github:TranNhatPhi/ptechstack-pack-template",
-    install_cmd: "ptechstack install github:TranNhatPhi/ptechstack-pack-template",
-    description:
-      "Starter GitHub Template Repository to build, validate, and publish your own team Ptechstack skill library.",
-    skills: ["pr-summary"],
-    verified: true,
-  },
-];
+const REPO_MARKETPLACE_INDEX = path.resolve(PUBLIC_DIR, "..", "..", "..", "marketplace", "index.json");
+
+function loadOpenMarketplaceCatalog(projectRoot) {
+  const candidates = [
+    path.join(projectRoot, "marketplace", "index.json"),
+    REPO_MARKETPLACE_INDEX,
+  ];
+  let packs = [];
+  for (const cand of candidates) {
+    if (fs.existsSync(cand)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(cand, "utf8"));
+        if (Array.isArray(parsed.packs)) {
+          packs = parsed.packs;
+          break;
+        }
+      } catch {
+        // try next candidate
+      }
+    }
+  }
+  const overridePath = path.join(projectRoot, ".ptechstack", "marketplace.json");
+  if (fs.existsSync(overridePath)) {
+    try {
+      const extra = JSON.parse(fs.readFileSync(overridePath, "utf8"));
+      if (Array.isArray(extra.packs)) {
+        const byId = new Map(packs.map((p) => [p.id, p]));
+        for (const p of extra.packs) byId.set(p.id, p);
+        packs = [...byId.values()];
+      }
+    } catch {
+      // ignore malformed override
+    }
+  }
+  return packs.map((p) => ({
+    ...p,
+    install_cmd:
+      p.install_cmd ||
+      `ptechstack install ${p.source}${p.subdir ? ` --subdir ${p.subdir}` : ""}`,
+  }));
+}
 
 function listMarketplacePacks(projectRoot, category = "all", query = "") {
   const packsDir = path.join(projectRoot, ".ptechstack", "packs");
@@ -442,10 +408,10 @@ function listMarketplacePacks(projectRoot, category = "all", query = "") {
     installedSet.add("ptechstack-core");
   }
   const q = query.trim().toLowerCase();
-  return MARKETPLACE_CATALOG.filter((p) => {
+  return loadOpenMarketplaceCatalog(projectRoot).filter((p) => {
     if (category && category !== "all" && p.category !== category) return false;
     if (q) {
-      const hay = `${p.name} ${p.id} ${p.description} ${p.skills.join(" ")}`.toLowerCase();
+      const hay = `${p.name} ${p.id} ${p.author || ""} ${p.description} ${(p.skills || []).join(" ")} ${(p.tags || []).join(" ")}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -568,7 +534,7 @@ export function startDashboardServer({ projectRoot, port = 4173, host = "127.0.0
       if (req.method === "POST" && pathname === "/api/marketplace/install") {
         const body = await readJsonBody(req);
         const packId = String(body.id || "").trim();
-        const pack = MARKETPLACE_CATALOG.find((p) => p.id === packId);
+        const pack = loadOpenMarketplaceCatalog(root).find((p) => p.id === packId);
         if (!pack) {
           return sendJson(res, 404, { error: `Marketplace pack '${packId}' not found` });
         }

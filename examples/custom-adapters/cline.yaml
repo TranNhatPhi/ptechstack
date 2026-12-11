@@ -1,0 +1,13 @@
+id: cline
+name: Cline / Roo Code
+author: community
+version: 1.0.0
+description: Declarative Progressive Disclosure adapter for Cline & Roo Code (.clinerules/). Copy to .ptechstack/adapters/cline.yaml and run `ptechstack sync --compact`.
+root_index_path: .clinerules/00-ptechstack-core.md
+skills_dir: .clinerules/skills
+skill_file_pattern: "{name}.md"
+skill_frontmatter: |
+  name: {name}
+  version: {version}
+  mode: {mode}
+  description: {description}

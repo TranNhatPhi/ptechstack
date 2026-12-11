@@ -18,12 +18,13 @@ ptechstack sync
 | **Rust Backend & Systems Pack** | Backend Stack | Idiomatic zero-unwrap Rust, async safety, `unsafe` invariant audits, and `cargo test` + `clippy` gates | `ptechstack install github:TranNhatPhi/ptechstack-rust-pack` |
 | **Community Pack Template** | Template | Forkable starter GitHub repository template (`ptechstack-pack-template`) to publish your own library | `ptechstack install github:TranNhatPhi/ptechstack-pack-template` |
 
-## Submit Your Pack
+## Submit Your Pack (Open Community Registry)
 
-Built a pack for Rust, Python AI, Security Auditing, Kubernetes, Claude Code power workflows, or your engineering team?
+Built a pack or custom AI adapter for Rust, Python AI, Go, Security Auditing, Kubernetes, Cline, Aider, or your engineering team?
 
-1. Ensure your repo has a valid `ptechstack-pack.yaml` at root and passes `ptechstack validate --registry .`.
-2. Add your pack to the table below via Pull Request.
+1. Ensure your repo has a valid `ptechstack-pack.yaml` at root and passes `ptechstack validate --registry .` (optionally sign with `ptechstack sign`).
+2. Add your pack entry to **[`marketplace/index.json`](marketplace/index.json)** via Pull Request (validated automatically by `node tests/conformance/validate-marketplace.mjs`). Once merged, your pack automatically appears in `ptechstack marketplace`, the Axum Team API, and the Web Dashboard!
+3. Optionally list it in the table below:
 
 | Pack | Author | Category | Adapters | Install Command |
 | --- | --- | --- | --- | --- |

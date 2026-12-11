@@ -4,7 +4,7 @@ pub mod workers;
 
 use crate::auth::{parse_role_str, role_to_str, AuthConfig, AuthIdentity};
 use crate::db::PostgresRepo;
-use crate::workers::{marketplace_catalog, WorkerJobStatus, WorkerStore};
+use crate::workers::{WorkerJobStatus, WorkerStore};
 use axum::extract::{Path as AxumPath, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -16,7 +16,7 @@ use ptechstack_core::{
 };
 use ptechstack_eval::EvaluationEngine;
 use ptechstack_policy::{RbacAction, RbacEnforcer, WorkspaceRole};
-use ptechstack_registry::Registry;
+use ptechstack_registry::{load_marketplace_index, Registry};
 use ptechstack_workflow::{
     build_handoff_packet, detect_git_head_sha, TaskStore, TelemetryLogger, WorkflowEngine,
 };
@@ -626,11 +626,13 @@ async fn get_marketplace(
         .iter()
         .map(|p| p.name.clone())
         .collect();
-    let packs = marketplace_catalog();
+    let index = load_marketplace_index(&state.project_root);
     Ok(Json(json!({
-        "count": packs.len(),
+        "schema_version": index.schema_version,
+        "updated_at": index.updated_at,
+        "count": index.packs.len(),
         "installed": installed,
-        "packs": packs
+        "packs": index.packs
     })))
 }
 

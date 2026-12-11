@@ -24,11 +24,21 @@ function scanWorkspaceSummary(root) {
     "GEMINI.md",
     "AGENTS.md",
     path.join(".ptechstack", "chatgpt", "PROJECT_INSTRUCTIONS.md"),
+    path.join(".cursor", "rules", "ptechstack-core.mdc"),
+    path.join(".github", "copilot-instructions.md"),
+    path.join(".windsurf", "rules", "ptechstack-core.md"),
   ];
   const presentAdapters = adapterFiles.filter((rel) =>
     fs.existsSync(path.join(root, rel))
   );
-  const alwaysOnTokens = ["CLAUDE.md", "GEMINI.md", "AGENTS.md"]
+  const alwaysOnTokens = [
+    "CLAUDE.md",
+    "GEMINI.md",
+    "AGENTS.md",
+    path.join(".cursor", "rules", "ptechstack-core.mdc"),
+    path.join(".github", "copilot-instructions.md"),
+    path.join(".windsurf", "rules", "ptechstack-core.md"),
+  ]
     .map((rel) => path.join(root, rel))
     .filter((p) => fs.existsSync(p))
     .map(estimateTokens);
@@ -88,6 +98,7 @@ function scanWorkspaceSummary(root) {
 
   return {
     syncedCount: presentAdapters.length,
+    totalAdapters: adapterFiles.length,
     avgTokens,
     skills: skills.sort(),
     workflows: workflows.sort(),
@@ -114,7 +125,7 @@ class PtechstackTreeProvider {
     if (!element) {
       return [
         new vscode.TreeItem(
-          `AI Adapters (${summary.syncedCount}/4 synced, ~${summary.avgTokens} tok/turn)`,
+          `AI Adapters (${summary.syncedCount}/${summary.totalAdapters} synced, ~${summary.avgTokens} tok/turn)`,
           vscode.TreeItemCollapsibleState.None
         ),
         Object.assign(
@@ -195,7 +206,7 @@ function activate(context) {
 
   const refreshStatus = () => {
     const summary = scanWorkspaceSummary(getWorkspaceRoot());
-    statusBar.text = `$(sparkle) Ptechstack: ${summary.syncedCount}/4 AIs | ~${summary.avgTokens} tok`;
+    statusBar.text = `$(sparkle) Ptechstack: ${summary.syncedCount}/${summary.totalAdapters} AIs | ~${summary.avgTokens} tok`;
     statusBar.tooltip =
       "Click to inspect Ptechstack Token Budget (Progressive Disclosure)";
     statusBar.show();

@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+/**
+ * Automated validator for marketplace/index.json (Community First PR Gate).
+ * Ensures every submitted community pack has valid kebab-case id, author, source URI,
+ * no duplicate IDs/aliases, and valid local_example paths when specified.
+ */
+import fs from "node:fs";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..", "..");
+const INDEX_PATH = path.join(ROOT, "marketplace", "index.json");
+
+const errors = [];
+function assert(cond, msg) {
+  if (!cond) errors.push(msg);
+}
+
+assert(fs.existsSync(INDEX_PATH), "Missing marketplace/index.json");
+const raw = fs.readFileSync(INDEX_PATH, "utf8");
+const data = JSON.parse(raw);
+
+assert(typeof data.schema_version === "string" && /^\d+\.\d+\.\d+$/.test(data.schema_version), "Invalid schema_version");
+assert(Array.isArray(data.packs) && data.packs.length >= 1, "packs must be a non-empty array");
+
+const seenIds = new Set();
+const seenAliases = new Set();
+const allowedTiers = new Set(["official", "community", "community-template", "verified-partner"]);
+
+for (const pack of data.packs || []) {
+  assert(typeof pack.id === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(pack.id), `Invalid pack id: ${pack.id}`);
+  assert(!seenIds.has(pack.id), `Duplicate pack id: ${pack.id}`);
+  seenIds.add(pack.id);
+
+  if (pack.alias) {
+    assert(!seenAliases.has(pack.alias), `Duplicate pack alias: ${pack.alias}`);
+    seenAliases.add(pack.alias);
+  }
+  assert(typeof pack.name === "string" && pack.name.length >= 3, `Invalid name for ${pack.id}`);
+  assert(typeof pack.author === "string" && pack.author.trim().length > 0, `Missing author for ${pack.id}`);
+  assert(allowedTiers.has(pack.tier), `Invalid tier '${pack.tier}' for ${pack.id}`);
+  assert(typeof pack.source === "string" && /^(github:|https:\/\/|path:).+/.test(pack.source), `Invalid source '${pack.source}' for ${pack.id}`);
+  assert(typeof pack.description === "string" && pack.description.length >= 10, `Short/missing description for ${pack.id}`);
+  assert(Array.isArray(pack.skills), `skills must be array for ${pack.id}`);
+  assert(typeof pack.license === "string" && pack.license.length >= 2, `Missing license for ${pack.id}`);
+
+  if (pack.local_example) {
+    const absExample = path.join(ROOT, pack.local_example);
+    assert(fs.existsSync(absExample), `local_example path does not exist for ${pack.id}: ${pack.local_example}`);
+  }
+}
+
+if (errors.length > 0) {
+  console.error("Marketplace Index validation FAILED:\n" + errors.map((e) => `  - ${e}`).join("\n"));
+  process.exit(1);
+}
+
+console.log(`Marketplace Index validation PASSED (${data.packs.length} packs verified, schema v${data.schema_version}).`);

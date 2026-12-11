@@ -96,6 +96,19 @@ Estimated per-turn input token savings:             88.6%
 | **Cursor** | `LocalAgentAdapter` | `.cursor/rules/ptechstack-core.mdc` (`alwaysApply: true`), `.cursor/rules/<skill>.mdc` (`alwaysApply: false` lazy load) |
 | **GitHub Copilot** | `LocalAgentAdapter` | `.github/copilot-instructions.md`, `.github/instructions/<skill>.instructions.md` |
 | **Windsurf** | `LocalAgentAdapter` | `.windsurf/rules/ptechstack-core.md` (`trigger: always_on`), `.windsurf/rules/<skill>.md` (`trigger: model_decision`) |
+| **Custom Adapters (Cline, Aider, Roo Code...)** | `CustomExternalAdapter` | Declarative `.ptechstack/adapters/<id>.yaml` manifests (zero core fork required — see [`examples/custom-adapters/`](examples/custom-adapters/)) |
+
+### Official GitHub Action (PR Token Budget & Eval Gate)
+
+Add automated Progressive Disclosure token budget & Evaluation Grade PR comments in 6 lines:
+
+```yaml
+- uses: TranNhatPhi/ptechstack@v1.4.0
+  with:
+    max-always-on: 800
+    min-score: 80
+    comment-pr: true
+```
 
 ---
 
@@ -417,11 +430,12 @@ ptechstack/
 - **v1.0.1 (Done)**: Official **NPM / `npx` distribution** (`npm install -g ptechstack`, `npx ptechstack doctor --fix`, `npx -y ptechstack mcp`), short stack aliases (`ptechstack add core|claude|nextjs|python-ai|rust`), automated NPM release publishing, and 8 CI verification suites.
 - **v1.1.0 (Done)**: **`ptechstack import <CLAUDE.md|.cursorrules>`** — 1-command automatic converter that splits existing monolithic rule files into lazy-loaded `SKILL.md` skills with safety backups, `--dry-run` preview, and live **Before vs. After token savings report**.
 - **v1.2.0 (Done)**: **7 AI Coding Platforms** — added native Progressive Disclosure adapters for **Cursor** (`.cursor/rules/*.mdc` with `alwaysApply: false`), **GitHub Copilot** (`.github/copilot-instructions.md` + `.github/instructions/*.instructions.md`), and **Windsurf** (`.windsurf/rules/*.md` with `trigger: model_decision`).
-- **v1.3.0 (Current)**: **Typed Cross-AI Handoff Packets & Pinned Commit SHA** (`ptechstack handoff --from claude-code --to gemini-cli`, `TaskContract.pinned_commit_sha`, 8th MCP tool `ptechstack.get_handoff_packet`, and `GET /api/tasks/{id}/handoff`).
+- **v1.3.0 (Done)**: **Typed Cross-AI Handoff Packets & Pinned Commit SHA** (`ptechstack handoff --from claude-code --to gemini-cli`, `TaskContract.pinned_commit_sha`, 8th MCP tool `ptechstack.get_handoff_packet`, and `GET /api/tasks/{id}/handoff`).
+- **v1.4.0 (Current)**: **Open Ecosystem, True One Core & Community-First Architecture** — Open Community Registry Index (`marketplace/index.json`, `ptechstack marketplace`), Pluggable Declarative Custom Adapters (`.ptechstack/adapters/*.yaml` + `examples/custom-adapters/{cline,aider}.yaml`, `ptechstack adapters`), Native Pure-Rust HTTP MCP (`ptechstack mcp --http --port 8787`), Official GitHub Action (`action.yml`), and Open Governance ([`GOVERNANCE.md`](GOVERNANCE.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)).
 
-## Contributing & License
+## Contributing, Governance & License
 
-Contributions and community packs are welcome! Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`SECURITY.md`](SECURITY.md).
+Contributions, community packs, and custom adapters are welcome! Read [`CONTRIBUTING.md`](CONTRIBUTING.md), [`GOVERNANCE.md`](GOVERNANCE.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), and [`SECURITY.md`](SECURITY.md).
 Licensed under the **MIT License** — see [`LICENSE`](LICENSE).
 
 ---

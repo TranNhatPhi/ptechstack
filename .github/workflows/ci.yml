@@ -17,6 +17,8 @@ jobs:
           node-version: "24"
       - name: Validate registry, schemas, and example packs
         run: node tests/conformance/validate-registry.mjs
+      - name: Validate open community marketplace index (marketplace/index.json)
+        run: node tests/conformance/validate-marketplace.mjs
       - name: Run Dual-Transport MCP Server protocol tests (stdio + HTTP)
         run: node adapters/chatgpt/mcp-server/test.mjs
       - name: Verify GitHub Pages landing site & calculator
@@ -66,5 +68,10 @@ jobs:
           cargo run -p ptechstack-cli -- import /tmp/import-smoke/CLAUDE.md --path /tmp/import-smoke --json
           cargo run -p ptechstack-cli -- task create --id TASK-CI-1 --title "Handoff check" --objective "Verify pinned commit SHA handoff" --path /tmp/import-smoke
           cargo run -p ptechstack-cli -- handoff --task TASK-CI-1 --from claude-code --to gemini-cli --path /tmp/import-smoke --json
+          cargo run -p ptechstack-cli -- marketplace --json
+          mkdir -p /tmp/import-smoke/.ptechstack/adapters
+          cp ./examples/custom-adapters/cline.yaml /tmp/import-smoke/.ptechstack/adapters/cline.yaml
+          cargo run -p ptechstack-cli -- adapters --path /tmp/import-smoke --json
+          cargo run -p ptechstack-cli -- sync --compact --path /tmp/import-smoke
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings

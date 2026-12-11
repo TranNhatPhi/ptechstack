@@ -1,6 +1,6 @@
 use anyhow::{anyhow, bail, Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
-use ptechstack_adapters::{adapter_for, SyncOptions};
+use ptechstack_adapters::{adapter_for, discover_custom_adapters, SyncOptions};
 use ptechstack_core::{
     AdapterTarget, ProjectConfig, RegistrySource, RegistrySourceKind, ReviewVerdict, TaskContract,
     TaskRun, TaskState, WorkflowTier,
@@ -9,8 +9,9 @@ use ptechstack_eval::EvaluationEngine;
 use ptechstack_mcp::McpServer;
 use ptechstack_policy::{RbacAction, RbacEnforcer, WorkspaceRole};
 use ptechstack_registry::{
-    plan_monolithic_import, sign_pack_dir, verify_pack_dir, write_imported_skills,
-    write_pack_signature, Registry, ValidationSeverity, Validator,
+    load_marketplace_index, plan_monolithic_import, search_marketplace, sign_pack_dir,
+    verify_pack_dir, write_imported_skills, write_pack_signature, Registry, ValidationSeverity,
+    Validator,
 };
 use ptechstack_workflow::{
     build_handoff_packet, detect_git_head_sha, render_handoff_markdown, save_handoff_packet,
@@ -28,7 +29,7 @@ use walkdir::WalkDir;
 #[command(
     name = "ptechstack",
     version,
-    about = "Ptechstack — Multi-AI Engineering Workflow CLI (Claude Code, Gemini CLI, Codex, ChatGPT Web)"
+    about = "Ptechstack — Multi-AI Engineering Workflow CLI (Claude, Gemini, Codex, ChatGPT, Cursor, Copilot, Windsurf + Custom Adapters)"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -267,10 +268,17 @@ enum Commands {
         path: PathBuf,
     },
 
-    /// Start the built-in Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio
+    /// Start the built-in Model Context Protocol (MCP) JSON-RPC 2.0 server (stdio by default, or --http for ChatGPT Web / remote clients)
     Mcp {
         #[arg(long, default_value = ".")]
         path: PathBuf,
+        /// Serve MCP over HTTP (GET /health, GET /.well-known/mcp.json, POST /mcp)
+        #[arg(long)]
+        http: bool,
+        #[arg(long, default_value = "127.0.0.1")]
+        host: String,
+        #[arg(long, default_value_t = 8787)]
+        port: u16,
     },
 
     /// Run 4-dimension Evaluation Benchmark (Token, Evidence, Policy, Cross-AI Parity) — usable as CI gate
@@ -380,6 +388,24 @@ enum Commands {
         to: String,
         #[arg(long, default_value_t = 2000)]
         max_tokens: usize,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Browse and search the open Community Marketplace Registry (marketplace/index.json + workspace overrides)
+    Marketplace {
+        /// Optional search query (matches pack id, alias, author, tag, category, or skill)
+        query: Option<String>,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// List all 7 built-in AI adapters and any discovered declarative custom adapters (.ptechstack/adapters/*.yaml)
+    Adapters {
         #[arg(long, default_value = ".")]
         path: PathBuf,
         #[arg(long)]
@@ -544,9 +570,18 @@ fn main() -> Result<()> {
         Commands::Worktree { action } => cmd_worktree(action),
         Commands::NewPack { name, output_dir } => cmd_new_pack(&name, &output_dir),
         Commands::List { path } => cmd_list(&path),
-        Commands::Mcp { path } => {
+        Commands::Mcp {
+            path,
+            http,
+            host,
+            port,
+        } => {
             let server = McpServer::new(path);
-            server.serve_stdio()?;
+            if http {
+                server.serve_http(&host, port)?;
+            } else {
+                server.serve_stdio()?;
+            }
             Ok(())
         }
         Commands::Eval {
@@ -581,6 +616,10 @@ fn main() -> Result<()> {
             path,
             json,
         } => cmd_handoff(&path, &task, &from, &to, max_tokens, json),
+        Commands::Marketplace { query, path, json } => {
+            cmd_marketplace(&path, query.as_deref().unwrap_or(""), json)
+        }
+        Commands::Adapters { path, json } => cmd_adapters(&path, json),
     }
 }
 
@@ -1011,6 +1050,19 @@ fn cmd_sync(root: &Path, target_override: Vec<TargetArg>, options: &SyncOptions)
     for target in targets {
         let adapter = adapter_for(target);
         let report = adapter.sync_with_options(root, &config, &registry, options)?;
+        println!(
+            "Synced {} ({}, mode={}) -> {} file(s)",
+            report.target,
+            report.category,
+            mode_label,
+            report.files_written.len()
+        );
+    }
+
+    // Automatically sync any declarative external custom adapters (.ptechstack/adapters/*.yaml or installed packs)
+    let custom_adapters = discover_custom_adapters(root);
+    for custom in custom_adapters {
+        let report = custom.sync_with_options(root, &config, &registry, options)?;
         println!(
             "Synced {} ({}, mode={}) -> {} file(s)",
             report.target,
@@ -1664,6 +1716,135 @@ fn cmd_handoff(
             json_path.display(),
             md_path.display()
         );
+    }
+    Ok(())
+}
+
+fn cmd_marketplace(root: &Path, query: &str, as_json: bool) -> Result<()> {
+    let index = load_marketplace_index(root);
+    let matches = search_marketplace(&index, query);
+    if as_json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({
+                "schema_version": index.schema_version,
+                "updated_at": index.updated_at,
+                "query": query,
+                "count": matches.len(),
+                "packs": matches
+            }))?
+        );
+        return Ok(());
+    }
+
+    println!(
+        "Ptechstack Open Community Marketplace (schema v{}, {} pack(s))",
+        index.schema_version,
+        matches.len()
+    );
+    println!("================================================================");
+    for pack in &matches {
+        let badge = if pack.verified { "verified" } else { &pack.tier };
+        let alias = pack
+            .alias
+            .as_deref()
+            .map(|a| format!(" (alias: `ptechstack add {a}`)"))
+            .unwrap_or_default();
+        println!(
+            "  - {} [{}] by @{}{}",
+            pack.id, badge, pack.author, alias
+        );
+        println!("    {}", pack.description);
+        println!("    Install: ptechstack install {}", pack.source);
+    }
+    if matches.is_empty() {
+        println!("  No packs matched '{query}'. Contribute yours via PR to marketplace/index.json!");
+    }
+    Ok(())
+}
+
+fn cmd_adapters(root: &Path, as_json: bool) -> Result<()> {
+    let builtin = [
+        ("claude-code", "Claude Code", "CLAUDE.md", ".claude/skills/"),
+        ("gemini-cli", "Gemini CLI", "GEMINI.md", ".gemini/skills/"),
+        ("codex", "OpenAI Codex", "AGENTS.md", ".agents/skills/"),
+        (
+            "chatgpt-web",
+            "ChatGPT Web",
+            ".ptechstack/chatgpt/PROJECT_INSTRUCTIONS.md",
+            ".ptechstack/chatgpt/SKILL_PACK.md",
+        ),
+        (
+            "cursor",
+            "Cursor",
+            ".cursor/rules/ptechstack-core.mdc",
+            ".cursor/rules/*.mdc",
+        ),
+        (
+            "copilot",
+            "GitHub Copilot",
+            ".github/copilot-instructions.md",
+            ".github/instructions/*.instructions.md",
+        ),
+        (
+            "windsurf",
+            "Windsurf",
+            ".windsurf/rules/ptechstack-core.md",
+            ".windsurf/rules/*.md",
+        ),
+    ];
+    let custom = discover_custom_adapters(root);
+
+    if as_json {
+        let builtin_json: Vec<_> = builtin
+            .iter()
+            .map(|(id, name, root_file, skills_dir)| {
+                json!({
+                    "id": id,
+                    "name": name,
+                    "kind": "built-in",
+                    "root_index_path": root_file,
+                    "skills_dir": skills_dir
+                })
+            })
+            .collect();
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({
+                "built_in_count": builtin.len(),
+                "custom_count": custom.len(),
+                "built_in": builtin_json,
+                "custom": custom
+            }))?
+        );
+        return Ok(());
+    }
+
+    println!(
+        "Ptechstack Adapters ({} built-in + {} custom declarative)",
+        builtin.len(),
+        custom.len()
+    );
+    println!("=========================================================");
+    for (id, name, root_file, skills_dir) in builtin {
+        println!("  [built-in] {:<14} {:<16} {} -> {}", id, name, root_file, skills_dir);
+    }
+    for c in &custom {
+        println!(
+            "  [custom]   {:<14} {:<16} {} -> {} (by @{})",
+            c.id,
+            c.name,
+            c.root_index_path,
+            c.skills_dir,
+            if c.author.is_empty() {
+                "local"
+            } else {
+                &c.author
+            }
+        );
+    }
+    if custom.is_empty() {
+        println!("\nTip: Add any external AI tool (Cline, Aider, Roo Code...) by placing a YAML manifest in .ptechstack/adapters/<name>.yaml (see examples/custom-adapters/).");
     }
     Ok(())
 }

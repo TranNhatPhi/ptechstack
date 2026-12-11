@@ -1,6 +1,12 @@
 # Changelog — Ptechstack
 
-All notable milestones of **Ptechstack** from initial release through **v1.3.0**.
+All notable milestones of **Ptechstack** from initial release through **v1.4.0**.
+
+## [1.4.0] — Open Ecosystem, True One Core & Community-First Registry
+- **Open Community Marketplace Index (`marketplace/index.json` + `ptechstack marketplace`)**: Replaced hardcoded Rust/JS pack catalogs with a single schema-validated open registry index (`marketplace/index.json` + `.ptechstack/marketplace.json` workspace overrides) consumed uniformly by CLI (`ptechstack marketplace [query]`), Axum Team API (`GET /api/marketplace`), and Web Dashboard — with automated PR validation (`tests/conformance/validate-marketplace.mjs`).
+- **Pluggable Declarative Custom Adapters (`.ptechstack/adapters/*.yaml` + `ptechstack adapters`)**: External contributors can add support for any AI coding tool (e.g., Cline, Roo Code, Aider, Zed, Amazon Q) using a safe YAML manifest without forking Rust core — ships with ready-to-use `examples/custom-adapters/cline.yaml` and `aider.yaml`, path-traversal protection, and automatic discovery during `ptechstack sync --compact`.
+- **True One Core Consolidation**: Added native pure-Rust HTTP transport directly to `ptechstack mcp --http --port 8787` (`GET /health`, `GET /.well-known/mcp.json`, `POST /mcp`), and brought VS Code extension, JetBrains plugin, Web Dashboard, and Node MCP to full **7+ AI adapter** parity.
+- **Open Governance & Official GitHub Action (`action.yml`)**: Added [`GOVERNANCE.md`](GOVERNANCE.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), and reusable GitHub Action (`TranNhatPhi/ptechstack@v1.4.0`) that enforces token budgets & eval gates and posts live summary comments on Pull Requests.
 
 ## [1.3.0] — Cross-AI Handoff Packets & Pinned Commit SHA (`ptechstack handoff`)
 - **Pinned Commit SHA (`TaskContract.pinned_commit_sha`)**: Automatically captures `git rev-parse HEAD` when creating tasks across CLI, MCP, and Axum API so parallel worktrees and cross-AI reviews stay anchored to an exact commit.

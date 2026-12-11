@@ -25,11 +25,18 @@ private class PtechstackStatusBarWidget(private val project: Project) :
 
     override fun getText(): String {
         val root = project.basePath?.let { File(it) } ?: return "Ptechstack"
-        val files = listOf("CLAUDE.md", "GEMINI.md", "AGENTS.md")
+        val files = listOf(
+            "CLAUDE.md",
+            "GEMINI.md",
+            "AGENTS.md",
+            ".cursor/rules/ptechstack-core.mdc",
+            ".github/copilot-instructions.md",
+            ".windsurf/rules/ptechstack-core.md"
+        )
             .map { File(root, it) }
             .filter { it.isFile }
         val avg = if (files.isEmpty()) 0 else files.sumOf { ((it.length() + 3) / 4).toInt() } / files.size
-        return "Ptechstack: ${files.size}/3 local AIs | ~$avg tok"
+        return "Ptechstack: ${files.size}/6 local AIs | ~$avg tok"
     }
 
     override fun getAlignment(): Float = 0.0f

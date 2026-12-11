@@ -8,7 +8,8 @@ use ptechstack_workflow::{
 };
 use serde_json::{json, Value};
 use std::fs;
-use std::io::{self, BufRead, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 
 pub const MCP_PROTOCOL_VERSION: &str = "2024-11-05";
@@ -49,6 +50,108 @@ impl McpServer {
             }
         }
         Ok(())
+    }
+
+    /// Runs the JSON-RPC 2.0 MCP server over HTTP (One Core native Rust transport — zero external HTTP crate needed).
+    /// Supports GET /health, GET /.well-known/mcp.json, OPTIONS CORS preflight, and POST /mcp.
+    pub fn serve_http(&self, host: &str, port: u16) -> io::Result<()> {
+        let addr = format!("{host}:{port}");
+        let listener = TcpListener::bind(&addr)?;
+        eprintln!(
+            "Ptechstack Rust MCP HTTP server v{SERVER_VERSION} listening on http://{addr}/mcp (project={})",
+            self.project_root.display()
+        );
+        for stream in listener.incoming() {
+            match stream {
+                Ok(stream) => {
+                    let _ = self.handle_tcp_stream(stream);
+                }
+                Err(err) => {
+                    eprintln!("MCP HTTP accept error: {err}");
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn handle_tcp_stream(&self, mut stream: TcpStream) -> io::Result<()> {
+        let mut reader = BufReader::new(stream.try_clone()?);
+        let mut request_line = String::new();
+        if reader.read_line(&mut request_line)? == 0 {
+            return Ok(());
+        }
+        let mut parts = request_line.split_whitespace();
+        let method = parts.next().unwrap_or("GET");
+        let path = parts.next().unwrap_or("/");
+
+        let mut content_length: usize = 0;
+        loop {
+            let mut header = String::new();
+            if reader.read_line(&mut header)? == 0 {
+                break;
+            }
+            let trimmed = header.trim();
+            if trimmed.is_empty() {
+                break;
+            }
+            if let Some((k, v)) = trimmed.split_once(':') {
+                if k.eq_ignore_ascii_case("content-length") {
+                    content_length = v.trim().parse::<usize>().unwrap_or(0).min(2 * 1024 * 1024);
+                }
+            }
+        }
+
+        let mut body_bytes = vec![0u8; content_length];
+        if content_length > 0 {
+            reader.read_exact(&mut body_bytes)?;
+        }
+        let body = String::from_utf8_lossy(&body_bytes);
+
+        let (status, payload) = self.dispatch_http(method, path, &body);
+        let response = format!(
+            "HTTP/1.1 {status}\r\nContent-Type: application/json; charset=utf-8\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{payload}",
+            payload.len()
+        );
+        stream.write_all(response.as_bytes())?;
+        stream.flush()
+    }
+
+    pub fn dispatch_http(&self, method: &str, path: &str, body: &str) -> (&'static str, String) {
+        let clean_path = path.split('?').next().unwrap_or(path);
+        match (method, clean_path) {
+            ("OPTIONS", _) => ("204 No Content", String::new()),
+            ("GET", "/health") => (
+                "200 OK",
+                json!({
+                    "ok": true,
+                    "server": SERVER_NAME,
+                    "version": SERVER_VERSION,
+                    "protocol": MCP_PROTOCOL_VERSION,
+                    "transport": "rust-http",
+                    "tools": 8
+                })
+                .to_string(),
+            ),
+            ("GET", "/.well-known/mcp.json") => (
+                "200 OK",
+                json!({
+                    "name": SERVER_NAME,
+                    "version": SERVER_VERSION,
+                    "protocolVersion": MCP_PROTOCOL_VERSION,
+                    "endpoint": "/mcp",
+                    "tools": Self::tool_definitions()
+                })
+                .to_string(),
+            ),
+            ("POST", "/mcp" | "/") => match self.handle_raw_line(body) {
+                Some(resp) => ("200 OK", resp.to_string()),
+                None => ("202 Accepted", String::new()),
+            },
+            _ => (
+                "404 Not Found",
+                json!({ "error": "Not found. Use GET /health, GET /.well-known/mcp.json, or POST /mcp." }).to_string(),
+            ),
+        }
     }
 
     pub fn handle_raw_line(&self, raw: &str) -> Option<Value> {
@@ -633,5 +736,17 @@ mod tests {
         let handoff_text = handoff["result"]["content"][0]["text"].as_str().unwrap();
         assert!(handoff_text.contains("TASK-MCP-1"));
         assert!(handoff_text.contains("next_action"));
+
+        let (health_status, health_body) = server.dispatch_http("GET", "/health", "");
+        assert_eq!(health_status, "200 OK");
+        assert!(health_body.contains("\"transport\":\"rust-http\""));
+
+        let (rpc_status, rpc_body) = server.dispatch_http(
+            "POST",
+            "/mcp",
+            r#"{"jsonrpc":"2.0","id":7,"method":"tools/list"}"#,
+        );
+        assert_eq!(rpc_status, "200 OK");
+        assert!(rpc_body.contains("ptechstack.get_handoff_packet"));
     }
 }

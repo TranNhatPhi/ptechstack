@@ -1,6 +1,5 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -187,75 +186,4 @@ impl WorkerStore {
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
         fs::write(self.job_file(&job.job_id), body)
     }
-}
-
-pub fn marketplace_catalog() -> Vec<Value> {
-    vec![
-        json!({
-            "id": "ptechstack-core",
-            "name": "Ptechstack Core Registry",
-            "category": "core",
-            "source": "github:TranNhatPhi/ptechstack",
-            "subdir": "registry",
-            "local_example": "registry",
-            "description": "5 foundational cross-AI skills (feature-planning, TDD, systematic-debugging, code-review, verification-before-completion), 5 workflows, and baseline safety policy.",
-            "skills": ["feature-planning", "test-driven-development", "systematic-debugging", "code-review", "verification-before-completion"],
-            "verified": true
-        }),
-        json!({
-            "id": "ptechstack-claude-pack",
-            "name": "Ptechstack + Claude Code Pack",
-            "category": "claude",
-            "source": "github:TranNhatPhi/ptechstack-claude-pack",
-            "subdir": null,
-            "local_example": "examples/ptechstack-claude-pack",
-            "description": "Official Claude Code companion pack with subagent read-only review, security audit checklist, and Claude-optimized workflows.",
-            "skills": ["claude-subagent-review", "security-audit"],
-            "verified": true
-        }),
-        json!({
-            "id": "ptechstack-nextjs-pack",
-            "name": "Next.js App Router & TypeScript Pack",
-            "category": "frontend",
-            "source": "github:TranNhatPhi/ptechstack-nextjs-pack",
-            "subdir": null,
-            "local_example": "examples/ptechstack-nextjs-pack",
-            "description": "App Router architecture, RSC/Client boundaries, Core Web Vitals & accessibility review skills.",
-            "skills": ["nextjs-app-router", "frontend-perf-a11y"],
-            "verified": true
-        }),
-        json!({
-            "id": "ptechstack-python-ai-pack",
-            "name": "Python AI & LLM Engineering Pack",
-            "category": "ai-ml",
-            "source": "github:TranNhatPhi/ptechstack-python-ai-pack",
-            "subdir": null,
-            "local_example": "examples/ptechstack-python-ai-pack",
-            "description": "Typed Pydantic pipelines, LLM eval harnesses, and cost/latency audit skills for Python AI teams.",
-            "skills": ["python-llm-pipeline", "llm-eval-cost-review"],
-            "verified": true
-        }),
-        json!({
-            "id": "ptechstack-rust-pack",
-            "name": "Rust Systems & Backend Pack",
-            "category": "rust",
-            "source": "github:TranNhatPhi/ptechstack-rust-pack",
-            "subdir": null,
-            "local_example": "examples/ptechstack-rust-pack",
-            "description": "Idiomatic Rust error handling, async Tokio safety, zero-warning Clippy verification, and security audit skills.",
-            "skills": ["rust-systems-implementation", "rust-clippy-security-review"],
-            "verified": true
-        }),
-        json!({
-            "id": "ptechstack-pack-template",
-            "name": "Community Pack Starter Template",
-            "category": "template",
-            "source": "github:TranNhatPhi/ptechstack-pack-template",
-            "subdir": null,
-            "local_example": "examples/community-pack-template",
-            "description": "Starter GitHub Template Repository to build, validate, and publish your own team Ptechstack skill library.",
-            "skills": ["pr-summary"],
-            "verified": true
-        }),
-    ]
 }

@@ -10,10 +10,12 @@ Welcome! Ptechstack is an open, provider-agnostic engineering workflow platform.
      ptechstack new-pack my-ptechstack-pack
      ```
    - Or fork [`examples/community-pack-template/`](examples/community-pack-template/).
-   - Push to GitHub and open a PR adding your repo to [`COMMUNITY_PACKS.md`](COMMUNITY_PACKS.md)!
-2. **Add or improve Core Skills & Workflows** under `registry/`.
-3. **Improve Adapters** (`crates/ptechstack-adapters`) for Claude Code, Gemini CLI, Codex, ChatGPT Web, or propose a new adapter.
-4. **Harden Core Engine & Policy Enforcement** (`crates/ptechstack-core`, `crates/ptechstack-workflow`, `crates/ptechstack-policy`).
+   - Push to GitHub and open a PR adding your pack to **[`marketplace/index.json`](marketplace/index.json)** (auto-validated by CI!) and [`COMMUNITY_PACKS.md`](COMMUNITY_PACKS.md).
+2. **Add a Declarative Custom AI Adapter** (zero Rust fork required!):
+   - Create a YAML manifest under `.ptechstack/adapters/<tool>.yaml` (see [`examples/custom-adapters/cline.yaml`](examples/custom-adapters/cline.yaml) and [`aider.yaml`](examples/custom-adapters/aider.yaml)).
+   - Run `ptechstack adapters` and `ptechstack sync --compact` to test, then share it in a community pack or open a PR.
+3. **Add or improve Core Skills & Workflows** under `registry/`.
+4. **Harden Core Engine & Policy Enforcement** (`crates/ptechstack-core`, `crates/ptechstack-workflow`, `crates/ptechstack-policy`) — read [`GOVERNANCE.md`](GOVERNANCE.md) for the RFC process and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 ## Pull Request Checklist
 

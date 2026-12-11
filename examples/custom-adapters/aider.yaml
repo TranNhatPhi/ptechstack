@@ -1,0 +1,13 @@
+id: aider
+name: Aider CLI
+author: community
+version: 1.0.0
+description: Declarative Progressive Disclosure adapter for Aider (CONVENTIONS.md + .aider/skills/). Copy to .ptechstack/adapters/aider.yaml and run `ptechstack sync --compact`.
+root_index_path: CONVENTIONS.md
+skills_dir: .aider/skills
+skill_file_pattern: "{name}.md"
+skill_frontmatter: |
+  name: {name}
+  version: {version}
+  mode: {mode}
+  description: {description}
