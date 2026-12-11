@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" width="1120" height="520" role="img" aria-label="Ptechstack Architecture and Sync Flow">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 536" width="1120" height="536" role="img" aria-label="Ptechstack Architecture and Sync Flow">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#0b1120"/>
@@ -28,109 +28,112 @@
       .card-title { fill: #f1f5f9; font-size: 14px; font-weight: 700; }
       .card-text { fill: #cbd5e1; font-size: 12px; }
       .card-muted { fill: #94a3b8; font-size: 11px; }
+      .card-code { fill: #94a3b8; font-size: 10.5px; }
       .pill-text { fill: #e2e8f0; font-size: 11px; font-weight: 600; }
     </style>
   </defs>
 
   <!-- Canvas -->
-  <rect width="1120" height="520" rx="16" fill="url(#bg)"/>
+  <rect width="1120" height="536" rx="16" fill="url(#bg)"/>
   <rect x="0" y="0" width="1120" height="4" rx="2" fill="url(#accentBar)"/>
 
   <!-- Header -->
   <text x="36" y="42" class="title">1. One Source of Truth → Native Multi-AI Sync Architecture</text>
   <text x="36" y="64" class="subtitle">Author skills, workflows, and policies once; compile natively to Claude Code, Gemini CLI, Codex, and ChatGPT Web via ptechstack sync</text>
 
-  <!-- Column 1: One Source of Truth -->
+  <!-- Column 1: One Source of Truth (x=36..310, y=118..446) -->
   <text x="36" y="104" class="sec-label">ONE SOURCE OF TRUTH</text>
 
-  <rect x="36" y="118" width="270" height="148" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
-  <text x="54" y="144" class="card-title">Project Registry (.ptechstack/registry)</text>
-  <text x="54" y="170" class="mono card-text">• skills/*/SKILL.md</text>
-  <text x="54" y="192" class="mono card-text">• workflows/*.yaml</text>
-  <text x="54" y="214" class="mono card-text">• policies/*.yaml</text>
-  <text x="54" y="236" class="mono card-text">• ptechstack.yaml (project rules)</text>
-  <text x="54" y="255" class="card-muted">Provider-agnostic Markdown &amp; YAML</text>
+  <rect x="36" y="118" width="274" height="158" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <text x="54" y="143" class="card-title">Project Registry</text>
+  <text x="54" y="160" class="mono card-muted">.ptechstack/registry</text>
+  <text x="54" y="185" class="mono card-text">• skills/*/SKILL.md</text>
+  <text x="54" y="206" class="mono card-text">• workflows/*.yaml</text>
+  <text x="54" y="227" class="mono card-text">• policies/*.yaml</text>
+  <text x="54" y="248" class="mono card-text">• ptechstack.yaml</text>
+  <text x="54" y="266" class="card-muted">Provider-agnostic Markdown &amp; YAML</text>
 
-  <rect x="36" y="286" width="270" height="140" rx="12" fill="#1e293b" stroke="#0e7490" stroke-width="1.5"/>
-  <text x="54" y="312" class="card-title">Community GitHub Packs</text>
-  <text x="54" y="336" class="mono card-text" fill="#67e8f9">ptechstack install github:owner/pack</text>
-  <text x="54" y="362" class="card-text">• ptechstack-claude-pack</text>
-  <text x="54" y="382" class="card-text">• Team private libraries</text>
-  <text x="54" y="406" class="card-muted">Auto-validated before registration</text>
+  <rect x="36" y="292" width="274" height="154" rx="12" fill="#1e293b" stroke="#0e7490" stroke-width="1.5"/>
+  <text x="54" y="318" class="card-title">Community GitHub Packs</text>
+  <text x="54" y="344" class="mono card-text" fill="#67e8f9">$ ptechstack add claude</text>
+  <text x="54" y="368" class="card-text">• Official stack packs (5+)</text>
+  <text x="54" y="389" class="card-text">• Team private GitHub repos</text>
+  <text x="54" y="410" class="card-text">• Signed pack verification</text>
+  <text x="54" y="432" class="card-muted">Auto-validated before registration</text>
 
-  <!-- Arrows Col 1 -> Col 2 -->
-  <path d="M 306 192 C 344 192, 344 250, 382 250" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
-  <path d="M 306 356 C 344 356, 344 295, 382 295" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
+  <!-- Arrows Col 1 -> Col 2 (gap 310..384) -->
+  <path d="M 310 197 C 346 197, 346 254, 380 254" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
+  <path d="M 310 369 C 346 369, 346 310, 380 310" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
 
-  <!-- Column 2: Rust Core Engine -->
-  <text x="386" y="104" class="sec-label">PTECHSTACK CORE (RUST CLI)</text>
+  <!-- Column 2: Rust Core Engine (x=384..686, y=118..446) -->
+  <text x="384" y="104" class="sec-label">PTECHSTACK CORE (RUST CLI)</text>
 
-  <rect x="386" y="118" width="296" height="308" rx="14" fill="url(#coreGrad)" stroke="#6366f1" stroke-width="2"/>
-  <rect x="404" y="136" width="260" height="36" rx="8" fill="#4338ca"/>
-  <text x="534" y="159" text-anchor="middle" class="mono" fill="#ffffff" font-size="13" font-weight="700">$ ptechstack validate &amp;&amp; ptechstack sync</text>
+  <rect x="384" y="118" width="302" height="328" rx="14" fill="url(#coreGrad)" stroke="#6366f1" stroke-width="2"/>
+  <rect x="402" y="136" width="266" height="36" rx="8" fill="#4338ca"/>
+  <text x="535" y="159" text-anchor="middle" class="mono" fill="#ffffff" font-size="12.5" font-weight="700">$ ptechstack sync --compact</text>
 
   <!-- Core Modules -->
-  <rect x="404" y="186" width="260" height="44" rx="8" fill="#0f172a" stroke="#4f46e5" stroke-width="1"/>
-  <text x="418" y="205" class="card-title" font-size="13">ptechstack-registry</text>
-  <text x="418" y="222" class="card-muted">Merge layers, parse SKILL.md &amp; validate</text>
+  <rect x="402" y="186" width="266" height="48" rx="8" fill="#0f172a" stroke="#4f46e5" stroke-width="1"/>
+  <text x="418" y="206" class="card-title" font-size="13">ptechstack-registry</text>
+  <text x="418" y="224" class="card-muted">Merge layers, parse SKILL.md &amp; verify</text>
 
-  <rect x="404" y="240" width="260" height="44" rx="8" fill="#0f172a" stroke="#4f46e5" stroke-width="1"/>
-  <text x="418" y="259" class="card-title" font-size="13">ptechstack-policy</text>
-  <text x="418" y="276" class="card-muted">Read-only guards, protected paths, deny rules</text>
+  <rect x="402" y="244" width="266" height="48" rx="8" fill="#0f172a" stroke="#4f46e5" stroke-width="1"/>
+  <text x="418" y="264" class="card-title" font-size="13">ptechstack-policy</text>
+  <text x="418" y="282" class="card-muted">Read-only guards, RBAC &amp; deny rules</text>
 
-  <rect x="404" y="294" width="260" height="44" rx="8" fill="#0f172a" stroke="#4f46e5" stroke-width="1"/>
-  <text x="418" y="313" class="card-title" font-size="13">ptechstack-workflow</text>
-  <text x="418" y="330" class="card-muted">State machine, Coordinator &amp; Git worktrees</text>
+  <rect x="402" y="302" width="266" height="48" rx="8" fill="#0f172a" stroke="#4f46e5" stroke-width="1"/>
+  <text x="418" y="322" class="card-title" font-size="13">ptechstack-workflow</text>
+  <text x="418" y="340" class="card-muted">State machine, Coordinator &amp; worktrees</text>
 
-  <rect x="404" y="348" width="260" height="60" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="1.2"/>
-  <text x="418" y="368" class="card-title" font-size="13">ptechstack-adapters</text>
-  <text x="418" y="386" class="card-muted">Compiles to LocalAgentAdapter &amp;</text>
-  <text x="418" y="400" class="card-muted">RemoteAssistantAdapter native targets</text>
+  <rect x="402" y="360" width="266" height="68" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="1.2"/>
+  <text x="418" y="381" class="card-title" font-size="13">ptechstack-adapters</text>
+  <text x="418" y="400" class="card-muted">Compiles to LocalAgentAdapter &amp;</text>
+  <text x="418" y="416" class="card-muted">RemoteAssistantAdapter native targets</text>
 
-  <!-- Arrows Col 2 -> Col 3 -->
-  <path d="M 682 190 C 722 190, 722 152, 760 152" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
-  <path d="M 682 250 C 722 250, 722 238, 760 238" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
-  <path d="M 682 310 C 722 310, 722 324, 760 324" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
-  <path d="M 682 370 C 722 370, 722 410, 760 410" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+  <!-- Arrows Col 2 -> Col 3 (gap 686..760) -->
+  <path d="M 686 196 C 722 196, 722 154, 756 154" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+  <path d="M 686 254 C 722 254, 722 239, 756 239" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+  <path d="M 686 312 C 722 312, 722 324, 756 324" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+  <path d="M 686 370 C 722 370, 722 409, 756 409" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
 
-  <!-- Column 3: 4 AI Adapters -->
-  <text x="764" y="104" class="sec-label">NATIVE AI ADAPTER OUTPUTS</text>
+  <!-- Column 3: 4 AI Adapters (x=760..1084, y=118..446, 4 equal 73px cards + 12px gaps) -->
+  <text x="760" y="104" class="sec-label">NATIVE AI ADAPTER OUTPUTS</text>
 
-  <!-- Claude Code -->
-  <rect x="764" y="116" width="320" height="72" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
-  <rect x="974" y="126" width="98" height="20" rx="10" fill="#78350f"/>
-  <text x="1023" y="140" text-anchor="middle" class="pill-text" fill="#fde68a">Local Agent</text>
-  <text x="780" y="141" class="card-title">Claude Code</text>
-  <text x="780" y="162" class="mono card-muted">CLAUDE.md · .claude/skills/</text>
-  <text x="780" y="177" class="mono card-muted">.claude/agents/ · .claude/settings.json</text>
+  <!-- Claude Code (y=118..191) -->
+  <rect x="760" y="118" width="324" height="73" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+  <rect x="972" y="128" width="96" height="20" rx="10" fill="#78350f"/>
+  <text x="1020" y="142" text-anchor="middle" class="pill-text" fill="#fde68a">Local Agent</text>
+  <text x="776" y="143" class="card-title">Claude Code</text>
+  <text x="776" y="164" class="mono card-code">CLAUDE.md · .claude/skills/</text>
+  <text x="776" y="179" class="mono card-code">.claude/agents/ · .claude/settings.json</text>
 
-  <!-- Gemini CLI -->
-  <rect x="764" y="202" width="320" height="72" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
-  <rect x="974" y="212" width="98" height="20" rx="10" fill="#0c4a6e"/>
-  <text x="1023" y="226" text-anchor="middle" class="pill-text" fill="#bae6fd">Local Agent</text>
-  <text x="780" y="227" class="card-title">Gemini CLI</text>
-  <text x="780" y="248" class="mono card-muted">GEMINI.md · .gemini/skills/</text>
-  <text x="780" y="263" class="mono card-muted">.gemini/agents/ · .gemini/settings.json</text>
+  <!-- Gemini CLI (y=203..276) -->
+  <rect x="760" y="203" width="324" height="73" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="972" y="213" width="96" height="20" rx="10" fill="#0c4a6e"/>
+  <text x="1020" y="227" text-anchor="middle" class="pill-text" fill="#bae6fd">Local Agent</text>
+  <text x="776" y="228" class="card-title">Gemini CLI</text>
+  <text x="776" y="249" class="mono card-code">GEMINI.md · .gemini/skills/</text>
+  <text x="776" y="264" class="mono card-code">.gemini/agents/ · .gemini/settings.json</text>
 
-  <!-- OpenAI Codex -->
-  <rect x="764" y="288" width="320" height="72" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
-  <rect x="974" y="298" width="98" height="20" rx="10" fill="#064e3b"/>
-  <text x="1023" y="312" text-anchor="middle" class="pill-text" fill="#a7f3d0">Local Agent</text>
-  <text x="780" y="313" class="card-title">OpenAI Codex</text>
-  <text x="780" y="334" class="mono card-muted">AGENTS.md · .agents/skills/</text>
-  <text x="780" y="349" class="mono card-muted">.codex/config.toml</text>
+  <!-- OpenAI Codex (y=288..361) -->
+  <rect x="760" y="288" width="324" height="73" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+  <rect x="972" y="298" width="96" height="20" rx="10" fill="#064e3b"/>
+  <text x="1020" y="312" text-anchor="middle" class="pill-text" fill="#a7f3d0">Local Agent</text>
+  <text x="776" y="313" class="card-title">OpenAI Codex</text>
+  <text x="776" y="334" class="mono card-code">AGENTS.md · .agents/skills/</text>
+  <text x="776" y="349" class="mono card-code">.codex/config.toml</text>
 
-  <!-- ChatGPT Web -->
-  <rect x="764" y="374" width="320" height="76" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
-  <rect x="954" y="384" width="118" height="20" rx="10" fill="#581c87"/>
-  <text x="1013" y="398" text-anchor="middle" class="pill-text" fill="#e9d5ff">Remote Assistant</text>
-  <text x="780" y="399" class="card-title">ChatGPT Web</text>
-  <text x="780" y="420" class="mono card-muted">.ptechstack/chatgpt/PROJECT_INSTRUCTIONS.md</text>
-  <text x="780" y="436" class="mono card-muted">SKILL_PACK.md · TASK_PACKET · mcp-manifest.json</text>
+  <!-- ChatGPT Web (y=373..446) -->
+  <rect x="760" y="373" width="324" height="73" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+  <rect x="952" y="383" width="116" height="20" rx="10" fill="#581c87"/>
+  <text x="1010" y="397" text-anchor="middle" class="pill-text" fill="#e9d5ff">Remote Assistant</text>
+  <text x="776" y="398" class="card-title">ChatGPT Web</text>
+  <text x="776" y="419" class="mono card-code">.ptechstack/chatgpt/PROJECT_INSTRUCTIONS.md</text>
+  <text x="776" y="434" class="mono card-code">SKILL_PACK.md · TASK_PACKET · mcp-manifest</text>
 
   <!-- Footer bar -->
-  <rect x="36" y="466" width="1048" height="34" rx="8" fill="#0f172a" stroke="#1e293b"/>
-  <text x="560" y="487" text-anchor="middle" class="card-muted">
-    Zero vendor lock-in: edit any skill or policy once in .ptechstack/registry → run ptechstack sync → all 4 AI tools stay in full parity.
+  <rect x="36" y="468" width="1048" height="36" rx="8" fill="#0f172a" stroke="#1e293b"/>
+  <text x="560" y="490" text-anchor="middle" class="card-muted">
+    Zero vendor lock-in: edit any skill or policy once in .ptechstack/registry → run ptechstack sync --compact → all 4 AI tools stay in full parity.
   </text>
 </svg>
