@@ -1,13 +1,21 @@
 {
   "name": "ptechstack-vscode",
   "displayName": "Ptechstack — Multi-AI Workflow & Token Optimizer",
-  "description": "Manage Agent Skills, Progressive Disclosure token budgets (~88.6% savings), 4-AI adapter sync (Claude Code, Gemini CLI, Codex, ChatGPT), and workspace diagnostics directly inside VS Code, Cursor, or Windsurf.",
-  "version": "1.0.0",
+  "description": "Manage Agent Skills, Progressive Disclosure token budgets (~88.6% savings), 7+ AI adapter sync (Claude, Gemini, Codex, ChatGPT, Cursor, Copilot, Windsurf + Custom YAML), and workspace diagnostics directly inside VS Code, Cursor, or Windsurf.",
+  "version": "1.4.0",
   "publisher": "trannhatphi",
   "license": "MIT",
+  "homepage": "https://trannhatphi.github.io/ptechstack/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/TranNhatPhi/ptechstack"
+    "url": "https://github.com/TranNhatPhi/ptechstack.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TranNhatPhi/ptechstack/issues"
+  },
+  "scripts": {
+    "test": "node test.mjs",
+    "package": "npx -y @vscode/vsce package --no-dependencies"
   },
   "engines": {
     "vscode": "^1.85.0"
@@ -55,7 +63,7 @@
       },
       {
         "command": "ptechstack.syncCompact",
-        "title": "Ptechstack: Sync All 4 AI Adapters (Compact)"
+        "title": "Ptechstack: Sync All 7+ AI Adapters (Compact)"
       },
       {
         "command": "ptechstack.budget",

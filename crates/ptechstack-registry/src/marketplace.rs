@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
 
-const EMBEDDED_MARKETPLACE_INDEX: &str = include_str!("../../../marketplace/index.json");
+const EMBEDDED_MARKETPLACE_INDEX: &str = include_str!("../assets/marketplace-index.json");
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MarketplacePack {

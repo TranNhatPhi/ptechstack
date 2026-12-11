@@ -3,6 +3,11 @@ name = "ptechstack-registry"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Multi-registry loader, SKILL.md parser, monolithic rule importer, pack signing, and open marketplace index for Ptechstack."
+keywords = ["ai", "skills", "registry", "marketplace", "signing"]
+categories = ["development-tools"]
 
 [dependencies]
 chrono = { workspace = true }

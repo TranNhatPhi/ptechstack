@@ -3,6 +3,11 @@ name = "ptechstack-adapters"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Progressive Disclosure compilers for 7 built-in AI coding platforms plus pluggable declarative custom YAML adapters."
+keywords = ["claude", "cursor", "copilot", "windsurf", "gemini"]
+categories = ["development-tools"]
 
 [dependencies]
 ptechstack-core = { workspace = true }

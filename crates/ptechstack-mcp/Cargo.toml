@@ -3,6 +3,11 @@ name = "ptechstack-mcp"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Pure-Rust dual-transport (stdio + HTTP) Model Context Protocol (MCP) JSON-RPC 2.0 server with 8 tools for Ptechstack."
+keywords = ["mcp", "json-rpc", "ai", "claude", "agents"]
+categories = ["development-tools"]
 
 [dependencies]
 chrono = { workspace = true }

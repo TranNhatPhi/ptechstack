@@ -3,6 +3,11 @@ name = "ptechstack-eval"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "4-dimension Evaluation Benchmark engine (token efficiency, evidence, policy hygiene, cross-AI parity) for Ptechstack."
+keywords = ["ai", "evaluation", "benchmark", "ci", "tokens"]
+categories = ["development-tools"]
 
 [dependencies]
 chrono = { workspace = true }

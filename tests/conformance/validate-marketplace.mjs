@@ -9,6 +9,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..", "..");
 const INDEX_PATH = path.join(ROOT, "marketplace", "index.json");
+const CRATE_ASSET_PATH = path.join(ROOT, "crates", "ptechstack-registry", "assets", "marketplace-index.json");
 
 const errors = [];
 function assert(cond, msg) {
@@ -17,6 +18,16 @@ function assert(cond, msg) {
 
 assert(fs.existsSync(INDEX_PATH), "Missing marketplace/index.json");
 const raw = fs.readFileSync(INDEX_PATH, "utf8");
+if (fs.existsSync(CRATE_ASSET_PATH)) {
+  const crateRaw = fs.readFileSync(CRATE_ASSET_PATH, "utf8").replace(/\r\n/g, "\n").trim();
+  const rootRaw = raw.replace(/\r\n/g, "\n").trim();
+  assert(
+    crateRaw === rootRaw,
+    "crates/ptechstack-registry/assets/marketplace-index.json is out of sync with marketplace/index.json"
+  );
+} else {
+  errors.push("Missing crates/ptechstack-registry/assets/marketplace-index.json (needed for crates.io packaging)");
+}
 const data = JSON.parse(raw);
 
 assert(typeof data.schema_version === "string" && /^\d+\.\d+\.\d+$/.test(data.schema_version), "Invalid schema_version");

@@ -18,6 +18,7 @@ version = "1.4.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/TranNhatPhi/ptechstack"
+homepage = "https://trannhatphi.github.io/ptechstack/"
 authors = ["Ptechstack Contributors"]
 
 [workspace.dependencies]
@@ -33,10 +34,10 @@ toml = "0.8"
 walkdir = "2.5"
 tempfile = "3.13"
 
-ptechstack-core = { path = "crates/ptechstack-core" }
-ptechstack-policy = { path = "crates/ptechstack-policy" }
-ptechstack-registry = { path = "crates/ptechstack-registry" }
-ptechstack-workflow = { path = "crates/ptechstack-workflow" }
-ptechstack-adapters = { path = "crates/ptechstack-adapters" }
-ptechstack-mcp = { path = "crates/ptechstack-mcp" }
-ptechstack-eval = { path = "crates/ptechstack-eval" }
+ptechstack-core = { path = "crates/ptechstack-core", version = "1.4.0" }
+ptechstack-policy = { path = "crates/ptechstack-policy", version = "1.4.0" }
+ptechstack-registry = { path = "crates/ptechstack-registry", version = "1.4.0" }
+ptechstack-workflow = { path = "crates/ptechstack-workflow", version = "1.4.0" }
+ptechstack-adapters = { path = "crates/ptechstack-adapters", version = "1.4.0" }
+ptechstack-mcp = { path = "crates/ptechstack-mcp", version = "1.4.0" }
+ptechstack-eval = { path = "crates/ptechstack-eval", version = "1.4.0" }

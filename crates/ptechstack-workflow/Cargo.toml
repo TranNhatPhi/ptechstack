@@ -3,6 +3,11 @@ name = "ptechstack-workflow"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Task lifecycle state machine, cross-AI handoff packets, token budget analyzer, Git worktrees, and OTel telemetry for Ptechstack."
+keywords = ["ai", "workflow", "opentelemetry", "git", "handoff"]
+categories = ["development-tools"]
 
 [dependencies]
 chrono = { workspace = true }

@@ -3,6 +3,11 @@ name = "ptechstack-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Core domain types, Universal Skill Format, Task Contracts, and token estimation for Ptechstack."
+keywords = ["ai", "agents", "skills", "mcp", "workflow"]
+categories = ["development-tools"]
 
 [dependencies]
 chrono = { workspace = true }

@@ -3,6 +3,11 @@ name = "ptechstack-policy"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Hard safety guardrails, read-only enforcement, and 5-role RBAC engine for Ptechstack AI workflows."
+keywords = ["ai", "security", "rbac", "policy", "guardrails"]
+categories = ["development-tools"]
 
 [dependencies]
 ptechstack-core = { workspace = true }

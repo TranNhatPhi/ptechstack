@@ -3,6 +3,11 @@ name = "ptechstack-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Cut ~88.6% of always-on AI input token bloat and sync Agent Skills, workflows, MCP & safety policies across 7+ AI coding platforms."
+keywords = ["cli", "ai", "mcp", "claude", "tokens"]
+categories = ["command-line-utilities", "development-tools"]
 
 [[bin]]
 name = "ptechstack"
