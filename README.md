@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/ptechstack"><img src="https://img.shields.io/npm/v/ptechstack?color=cb3837&logo=npm" alt="npm" /></a>
   <a href="https://trannhatphi.github.io/ptechstack"><img src="https://img.shields.io/badge/Website-Live%20Calculator-22d3ee?style=flat" alt="Website" /></a>
   <a href="https://github.com/TranNhatPhi/ptechstack/actions/workflows/ci.yml"><img src="https://github.com/TranNhatPhi/ptechstack/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/TranNhatPhi/ptechstack/releases"><img src="https://img.shields.io/github/v/release/TranNhatPhi/ptechstack" alt="Release" /></a>
@@ -199,9 +200,9 @@ ptechstack task status --id TASK-001
 
 Ptechstack includes a **dual-transport Model Context Protocol (MCP) server** exposing 7 tools (`get_project_context`, `search_skills`, `get_workflow`, `get_token_budget`, `create_task`, `get_task_status`, `submit_review`):
 
-- **Claude Code (1-line setup):**
+- **Claude Code (1-line setup via `npx`):**
   ```bash
-  claude mcp add ptechstack -- ptechstack mcp
+  claude mcp add ptechstack -- npx -y ptechstack mcp
   ```
 - **Claude Desktop / Cursor / Windsurf / Gemini CLI / Codex (`npx` or native binary `stdio`):**
   ```json
@@ -225,7 +226,7 @@ See full MCP tool reference & client configs in [`adapters/chatgpt/mcp-server/RE
 
 ## Local-First Web Dashboard & Governance (v0.5 – v0.6)
 
-Launch the 6-screen engineering dashboard (`Workspace Overview`, `Task Monitor + 1-Click Approval`, `Skill Registry`, `Workflow Explorer`, `Token Budget Analytics`, `Evaluations & Traces`) directly against your local repository with zero `npm install`:
+Launch the 7-screen engineering dashboard (`Workspace Overview`, `Task Monitor + 1-Click Approval`, `Skill Registry`, `Workflow Explorer`, `Token Budget Analytics`, `Evaluations & Traces`, `Marketplace & Workers`) directly against your local repository with zero `npm install`:
 
 ```bash
 npm run dashboard
@@ -321,7 +322,7 @@ See [`examples/community-pack-template/`](examples/community-pack-template/), [`
 ptechstack/
 ├── apps/
 │   ├── api/                          # Pure-Rust Axum 0.8 Team REST API (PostgreSQL, OIDC/GitHub SSO, RBAC, Workers & OTLP)
-│   ├── cli/                          # ptechstack Rust CLI (init, install, sync, doctor, validate, verify, task, worktree, budget, mcp, eval, audit, rbac, telemetry)
+│   ├── cli/                          # ptechstack Rust CLI (init, add/install, sync, doctor, sign, verify-pack, validate, verify, task, worktree, budget, mcp, eval, audit, rbac, telemetry)
 │   ├── worker/                       # Pure-Rust Remote Cloud Worker runner with hard PolicyEngine command guardrails
 │   └── dashboard/                    # Zero-dependency Local-First Web Dashboard & REST API (7 screens + Marketplace & Workers)
 ├── extensions/
@@ -374,7 +375,8 @@ ptechstack/
 - **v0.7 (Done)**: Pure-Rust **Axum Team REST API** (`apps/api`) with Bearer auth + RBAC enforcement, production **PostgreSQL 16 schema** (`migrations/001_initial_schema.sql`), **Docker Compose self-hosting stack**, and **OpenTelemetry OTLP/JSON exporter** (`ptechstack telemetry` & `/api/telemetry/otlp`).
 - **v0.8 (Done)**: Live **PostgreSQL persistence** (`tokio-postgres`) in `apps/api`, **OIDC JWT (HS256) & GitHub OAuth SSO** with org-group RBAC sync (`/api/auth/providers`, `/api/auth/whoami`), **`ptechstack doctor --fix`** one-command workspace optimizer, `Dockerfile.api` + dual binary releases (`ptechstack` + `ptechstack-api`), and Node 24 native GitHub Actions.
 - **v0.9 (Done)**: Pure-Rust **Remote Cloud Worker (`apps/worker` / `ptechstack-worker`)** with hard PolicyEngine command guardrails & job queue API, **VS Code / Cursor / Windsurf Extension (`extensions/vscode/`)**, **7th Dashboard screen (Team Skill Marketplace + Remote Workers)**, and triple binary releases (`ptechstack` + `ptechstack-api` + `ptechstack-worker`).
-- **v1.0.0 GA (Current)**: **Cryptographic Community Pack Signing** (`ptechstack sign` / `ptechstack verify-pack`), **Production Kubernetes Helm Chart** (`deploy/helm/ptechstack/`), **JetBrains IDE Plugin** (`extensions/jetbrains/`), full [`CHANGELOG.md`](CHANGELOG.md), and 7 automated CI verification suites.
+- **v1.0.0 GA (Done)**: **Cryptographic Community Pack Signing** (`ptechstack sign` / `ptechstack verify-pack`), **Production Kubernetes Helm Chart** (`deploy/helm/ptechstack/`), **JetBrains IDE Plugin** (`extensions/jetbrains/`), full [`CHANGELOG.md`](CHANGELOG.md), and 7 automated CI verification suites.
+- **v1.0.1 (Current)**: Official **NPM / `npx` distribution** (`npm install -g ptechstack`, `npx ptechstack doctor --fix`, `npx -y ptechstack mcp`), short stack aliases (`ptechstack add core|claude|nextjs|python-ai|rust`), automated NPM release publishing, and 8 CI verification suites.
 
 ## Contributing & License
 
