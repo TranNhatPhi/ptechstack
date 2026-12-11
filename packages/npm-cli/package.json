@@ -7,7 +7,7 @@
   "homepage": "https://trannhatphi.github.io/ptechstack",
   "repository": {
     "type": "git",
-    "url": "https://github.com/TranNhatPhi/ptechstack.git",
+    "url": "git+https://github.com/TranNhatPhi/ptechstack.git",
     "directory": "packages/npm-cli"
   },
   "bugs": {
@@ -29,9 +29,9 @@
     "node": ">=18.0.0"
   },
   "bin": {
-    "ptechstack": "./bin/ptechstack.js",
-    "ptechstack-api": "./bin/ptechstack-api.js",
-    "ptechstack-worker": "./bin/ptechstack-worker.js"
+    "ptechstack": "bin/ptechstack.js",
+    "ptechstack-api": "bin/ptechstack-api.js",
+    "ptechstack-worker": "bin/ptechstack-worker.js"
   },
   "files": [
     "bin/",
