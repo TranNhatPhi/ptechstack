@@ -250,6 +250,7 @@ mod tests {
             workflow_id: Some("tdd-implementation".to_string()),
             title: "Optimize tokens".to_string(),
             objective: "Keep context packs strictly bounded ".repeat(80),
+            pinned_commit_sha: None,
             constraints: vec!["Zero bloat".to_string()],
             acceptance_criteria: vec!["Fits inside max_tokens".to_string()],
             verification: vec!["cargo test".to_string()],

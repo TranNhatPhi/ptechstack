@@ -1,6 +1,11 @@
 # Changelog — Ptechstack
 
-All notable milestones of **Ptechstack** from initial release through **v1.2.0**.
+All notable milestones of **Ptechstack** from initial release through **v1.3.0**.
+
+## [1.3.0] — Cross-AI Handoff Packets & Pinned Commit SHA (`ptechstack handoff`)
+- **Pinned Commit SHA (`TaskContract.pinned_commit_sha`)**: Automatically captures `git rev-parse HEAD` when creating tasks across CLI, MCP, and Axum API so parallel worktrees and cross-AI reviews stay anchored to an exact commit.
+- **`ptechstack handoff --task <ID> --from claude-code --to gemini-cli`**: Generates a typed, token-bounded handoff packet (`goal`, `pinned_commit_sha`, `current_branch`, `changed_files_summary`, `tests_passed`, `review_verdict`, `next_action`) and persists `.ptechstack/runs/<ID>-handoff.{json,md}`.
+- **8th MCP Tool (`ptechstack.get_handoff_packet`) & Axum Endpoint (`GET /api/tasks/{id}/handoff`)**: Pull structured cross-tool coordination state on demand over MCP or REST without paying for chat transcript history.
 
 ## [1.2.0] — 7 AI Coding Platforms (Cursor, GitHub Copilot & Windsurf Adapters)
 - **Cursor Adapter (`--target cursor`)**: Generates `.cursor/rules/ptechstack-core.mdc` (`alwaysApply: true`) + lazy-loaded per-skill `.cursor/rules/<skill>.mdc` (`alwaysApply: false` Agent-Requested rules).

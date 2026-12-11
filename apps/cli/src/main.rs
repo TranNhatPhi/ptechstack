@@ -13,6 +13,7 @@ use ptechstack_registry::{
     write_pack_signature, Registry, ValidationSeverity, Validator,
 };
 use ptechstack_workflow::{
+    build_handoff_packet, detect_git_head_sha, render_handoff_markdown, save_handoff_packet,
     BudgetAnalyzer, ContextPacker, Coordinator, EvidenceVerifier, TaskStore, TelemetryLogger,
     WorkflowEngine, WorktreeManager,
 };
@@ -368,6 +369,22 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
+
+    /// Build a typed, token-bounded cross-AI handoff packet (goal, pinned commit SHA, check results, next action)
+    Handoff {
+        #[arg(long)]
+        task: String,
+        #[arg(long, default_value = "claude-code")]
+        from: String,
+        #[arg(long, default_value = "gemini-cli")]
+        to: String,
+        #[arg(long, default_value_t = 2000)]
+        max_tokens: usize,
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -556,6 +573,14 @@ fn main() -> Result<()> {
             no_sync,
             json,
         } => cmd_import(&path, &file, dry_run, no_sync, json),
+        Commands::Handoff {
+            task,
+            from,
+            to,
+            max_tokens,
+            path,
+            json,
+        } => cmd_handoff(&path, &task, &from, &to, max_tokens, json),
     }
 }
 
@@ -611,6 +636,7 @@ fn cmd_task(action: TaskAction) -> Result<()> {
                 workflow_id: Some(chosen_workflow),
                 title,
                 objective,
+                pinned_commit_sha: detect_git_head_sha(&path),
                 constraints: final_constraints,
                 acceptance_criteria: criteria,
                 verification: verif,
@@ -1600,6 +1626,43 @@ fn cmd_import(
     } else if dry_run {
         println!(
             "\nRe-run without `--dry-run` to extract skills and optimize all 7 AI adapters automatically."
+        );
+    }
+    Ok(())
+}
+
+fn cmd_handoff(
+    root: &Path,
+    task_id: &str,
+    from_provider: &str,
+    to_provider: &str,
+    max_tokens: usize,
+    as_json: bool,
+) -> Result<()> {
+    let store = TaskStore::new(root);
+    let run = store.load(task_id)?;
+    let evidence = store.load_evidence(task_id).unwrap_or(None);
+    let packet = build_handoff_packet(
+        root,
+        &run,
+        evidence.as_ref(),
+        from_provider,
+        to_provider,
+        max_tokens,
+    );
+    let (json_path, md_path) = save_handoff_packet(root, &packet)?;
+
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&packet)?);
+    } else {
+        println!("{}", render_handoff_markdown(&packet));
+        println!("---");
+        println!(
+            "Estimated tokens: ~{} / {} | Saved: {} & {}",
+            packet.estimated_tokens,
+            max_tokens,
+            json_path.display(),
+            md_path.display()
         );
     }
     Ok(())

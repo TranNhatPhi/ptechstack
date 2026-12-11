@@ -99,6 +99,22 @@ export const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "ptechstack.get_handoff_packet",
+    description:
+      "Return a typed, token-bounded cross-AI handoff packet (goal, pinned_commit_sha, check results, next_action) on demand without paying for transcript history.",
+    inputSchema: {
+      type: "object",
+      required: ["task_id"],
+      properties: {
+        task_id: { type: "string" },
+        from_provider: { type: "string", default: "claude-code" },
+        to_provider: { type: "string", default: "gemini-cli" },
+        max_tokens: { type: "integer", default: 2000 },
+      },
+      additionalProperties: false,
+    },
+  },
 ];
 
 function estimateTokens(text) {
@@ -399,6 +415,34 @@ export function createMcpHandler(projectRoot) {
         }
         fs.writeFileSync(evFile, JSON.stringify(existing, null, 2), "utf8");
         return { task_id, review_verdict: verdict, evidence_file: evFile };
+      }
+
+      case "ptechstack.get_handoff_packet": {
+        const { task_id } = args;
+        if (!task_id) throw new Error("Missing required argument: task_id");
+        const runFile = path.join(root, ".ptechstack", "runs", `${task_id}.json`);
+        if (!fs.existsSync(runFile)) throw new Error(`Task '${task_id}' not found`);
+        const task = JSON.parse(fs.readFileSync(runFile, "utf8"));
+        const evFile = path.join(root, ".ptechstack", "evidence", `${task_id}.json`);
+        const evidence = fs.existsSync(evFile) ? JSON.parse(fs.readFileSync(evFile, "utf8")) : null;
+        return {
+          task_id,
+          title: task.contract?.title || "",
+          state: task.state,
+          from_provider: args.from_provider || "claude-code",
+          to_provider: args.to_provider || "gemini-cli",
+          pinned_commit_sha: task.contract?.pinned_commit_sha || null,
+          objective: task.contract?.objective || "",
+          constraints: task.contract?.constraints || [],
+          acceptance_criteria: task.contract?.acceptance_criteria || [],
+          tests_passed: evidence ? Boolean(evidence.tests_passed) : null,
+          review_verdict: evidence?.review_verdict || null,
+          next_action:
+            task.state === "COMPLETED"
+              ? "Task is completed with recorded evidence."
+              : `Continue task ${task_id} from state ${task.state} and record verification evidence.`,
+          generated_at: new Date().toISOString(),
+        };
       }
 
       default:

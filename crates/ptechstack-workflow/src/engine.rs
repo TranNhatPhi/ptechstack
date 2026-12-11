@@ -183,6 +183,7 @@ mod tests {
             workflow_id: Some("feature-development".to_string()),
             title: "Add upload".to_string(),
             objective: "Allow MP4 uploads".to_string(),
+            pinned_commit_sha: None,
             constraints: vec![],
             acceptance_criteria: vec!["Uploads work".to_string()],
             verification: vec!["unit_tests".to_string()],

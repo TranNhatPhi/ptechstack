@@ -50,6 +50,8 @@ pub struct TaskContract {
     pub title: String,
     pub objective: String,
     #[serde(default)]
+    pub pinned_commit_sha: Option<String>,
+    #[serde(default)]
     pub constraints: Vec<String>,
     pub acceptance_criteria: Vec<String>,
     pub verification: Vec<String>,

@@ -209,8 +209,9 @@ ptechstack sync --compact
 # 1. Create a Task Contract with adaptive ceremony (--tier quick | standard | strict)
 ptechstack task create --id TASK-001 --title "Add video upload" --objective "Allow MP4 uploads" --tier standard
 
-# 1b. Build a strictly token-bounded context pack (prevents context bloat when switching AIs)
+# 1b. Build a strictly token-bounded context pack or typed cross-AI handoff packet (with pinned commit SHA)
 ptechstack context-pack --task TASK-001 --max-tokens 3500
+ptechstack handoff --task TASK-001 --from claude-code --to gemini-cli --max-tokens 2000
 
 # 2. Assign Developer (Claude Code) in an isolated Git worktree & independent Reviewer (Gemini CLI)
 ptechstack task assign --id TASK-001 --role developer --provider claude-code --isolate
@@ -235,7 +236,7 @@ ptechstack task status --id TASK-001
 
 ## Built-in MCP Server (v0.4 — Claude Code, Gemini CLI, Codex & ChatGPT Web)
 
-Ptechstack includes a **dual-transport Model Context Protocol (MCP) server** exposing 7 tools (`get_project_context`, `search_skills`, `get_workflow`, `get_token_budget`, `create_task`, `get_task_status`, `submit_review`):
+Ptechstack includes a **dual-transport Model Context Protocol (MCP) server** exposing 8 tools (`get_project_context`, `search_skills`, `get_workflow`, `get_token_budget`, `create_task`, `get_task_status`, `submit_review`, `get_handoff_packet`):
 
 - **Claude Code (1-line setup via `npx`):**
   ```bash
@@ -415,7 +416,8 @@ ptechstack/
 - **v1.0.0 GA (Done)**: **Cryptographic Community Pack Signing** (`ptechstack sign` / `ptechstack verify-pack`), **Production Kubernetes Helm Chart** (`deploy/helm/ptechstack/`), **JetBrains IDE Plugin** (`extensions/jetbrains/`), full [`CHANGELOG.md`](CHANGELOG.md), and 7 automated CI verification suites.
 - **v1.0.1 (Done)**: Official **NPM / `npx` distribution** (`npm install -g ptechstack`, `npx ptechstack doctor --fix`, `npx -y ptechstack mcp`), short stack aliases (`ptechstack add core|claude|nextjs|python-ai|rust`), automated NPM release publishing, and 8 CI verification suites.
 - **v1.1.0 (Done)**: **`ptechstack import <CLAUDE.md|.cursorrules>`** — 1-command automatic converter that splits existing monolithic rule files into lazy-loaded `SKILL.md` skills with safety backups, `--dry-run` preview, and live **Before vs. After token savings report**.
-- **v1.2.0 (Current)**: **7 AI Coding Platforms** — added native Progressive Disclosure adapters for **Cursor** (`.cursor/rules/*.mdc` with `alwaysApply: false`), **GitHub Copilot** (`.github/copilot-instructions.md` + `.github/instructions/*.instructions.md`), and **Windsurf** (`.windsurf/rules/*.md` with `trigger: model_decision`).
+- **v1.2.0 (Done)**: **7 AI Coding Platforms** — added native Progressive Disclosure adapters for **Cursor** (`.cursor/rules/*.mdc` with `alwaysApply: false`), **GitHub Copilot** (`.github/copilot-instructions.md` + `.github/instructions/*.instructions.md`), and **Windsurf** (`.windsurf/rules/*.md` with `trigger: model_decision`).
+- **v1.3.0 (Current)**: **Typed Cross-AI Handoff Packets & Pinned Commit SHA** (`ptechstack handoff --from claude-code --to gemini-cli`, `TaskContract.pinned_commit_sha`, 8th MCP tool `ptechstack.get_handoff_packet`, and `GET /api/tasks/{id}/handoff`).
 
 ## Contributing & License
 

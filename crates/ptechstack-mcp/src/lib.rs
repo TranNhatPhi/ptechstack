@@ -3,7 +3,9 @@ use ptechstack_core::{
     CheckResult, EvidenceReport, ProjectConfig, ReviewVerdict, TaskContract, TaskRun, WorkflowTier,
 };
 use ptechstack_registry::Registry;
-use ptechstack_workflow::{BudgetAnalyzer, TaskStore};
+use ptechstack_workflow::{
+    build_handoff_packet, detect_git_head_sha, save_handoff_packet, BudgetAnalyzer, TaskStore,
+};
 use serde_json::{json, Value};
 use std::fs;
 use std::io::{self, BufRead, Write};
@@ -192,6 +194,21 @@ impl McpServer {
                     },
                     "additionalProperties": false
                 }
+            },
+            {
+                "name": "ptechstack.get_handoff_packet",
+                "description": "Return a typed, token-bounded cross-AI handoff packet (goal, pinned_commit_sha, changed files, test status, next_action) on demand without paying for transcript history.",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["task_id"],
+                    "properties": {
+                        "task_id": { "type": "string" },
+                        "from_provider": { "type": "string", "default": "claude-code" },
+                        "to_provider": { "type": "string", "default": "gemini-cli" },
+                        "max_tokens": { "type": "integer", "default": 2000 }
+                    },
+                    "additionalProperties": false
+                }
             }
         ])
     }
@@ -211,6 +228,7 @@ impl McpServer {
             "ptechstack.create_task" => self.tool_create_task(args),
             "ptechstack.get_task_status" => self.tool_get_task_status(args),
             "ptechstack.submit_review" => self.tool_submit_review(args),
+            "ptechstack.get_handoff_packet" => self.tool_get_handoff_packet(args),
             _ => return Err((-32602, format!("Unknown tool: {name}"))),
         };
 
@@ -412,6 +430,7 @@ impl McpServer {
             workflow_id: Some(tier.default_workflow_id().to_string()),
             title: title.to_string(),
             objective: objective.to_string(),
+            pinned_commit_sha: detect_git_head_sha(&self.project_root),
             constraints,
             acceptance_criteria,
             verification: vec!["unit_tests".to_string(), "code_review".to_string()],
@@ -516,6 +535,40 @@ impl McpServer {
             "evidence_file": out_file
         }))
     }
+
+    fn tool_get_handoff_packet(&self, args: &Value) -> Result<Value, String> {
+        let task_id = args
+            .get("task_id")
+            .and_then(Value::as_str)
+            .filter(|s| !s.trim().is_empty())
+            .ok_or_else(|| "Missing required argument: task_id".to_string())?;
+        let from_provider = args
+            .get("from_provider")
+            .and_then(Value::as_str)
+            .unwrap_or("claude-code");
+        let to_provider = args
+            .get("to_provider")
+            .and_then(Value::as_str)
+            .unwrap_or("gemini-cli");
+        let max_tokens = args
+            .get("max_tokens")
+            .and_then(Value::as_u64)
+            .unwrap_or(2000) as usize;
+
+        let store = TaskStore::new(&self.project_root);
+        let run = store.load(task_id).map_err(|e| e.to_string())?;
+        let evidence = store.load_evidence(task_id).unwrap_or(None);
+        let packet = build_handoff_packet(
+            &self.project_root,
+            &run,
+            evidence.as_ref(),
+            from_provider,
+            to_provider,
+            max_tokens,
+        );
+        let _ = save_handoff_packet(&self.project_root, &packet);
+        serde_json::to_value(&packet).map_err(|e| e.to_string())
+    }
 }
 
 fn extract_string_array(args: &Value, key: &str) -> Vec<String> {
@@ -548,7 +601,7 @@ mod tests {
         let list = server
             .handle_raw_line(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
             .unwrap();
-        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 7);
+        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 8);
 
         let created = server
             .handle_raw_line(
@@ -570,5 +623,15 @@ mod tests {
             )
             .unwrap();
         assert_eq!(review["result"]["isError"], false);
+
+        let handoff = server
+            .handle_raw_line(
+                r#"{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"ptechstack.get_handoff_packet","arguments":{"task_id":"TASK-MCP-1","from_provider":"claude-code","to_provider":"gemini-cli"}}}"#,
+            )
+            .unwrap();
+        assert_eq!(handoff["result"]["isError"], false);
+        let handoff_text = handoff["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(handoff_text.contains("TASK-MCP-1"));
+        assert!(handoff_text.contains("next_action"));
     }
 }

@@ -27,7 +27,7 @@ try {
   assert.equal(init.result.serverInfo.name, "ptechstack-mcp");
 
   const list = handle({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.equal(list.result.tools.length, 7);
+  assert.equal(list.result.tools.length, 8);
 
   const ctx = handle({
     jsonrpc: "2.0",
@@ -99,6 +99,25 @@ try {
   const statusData = JSON.parse(status.result.content[0].text);
   assert.equal(statusData.evidence.review_verdict, "approved");
 
+  const handoff = handle({
+    jsonrpc: "2.0",
+    id: 9,
+    method: "tools/call",
+    params: {
+      name: "ptechstack.get_handoff_packet",
+      arguments: {
+        task_id: "TASK-MCP-99",
+        from_provider: "claude-code",
+        to_provider: "gemini-cli",
+      },
+    },
+  });
+  assert.equal(handoff.result.isError, false);
+  const handoffData = JSON.parse(handoff.result.content[0].text);
+  assert.equal(handoffData.task_id, "TASK-MCP-99");
+  assert.equal(handoffData.review_verdict, "approved");
+  assert.ok(handoffData.next_action.length > 0);
+
   // 2. HTTP transport end-to-end test (ChatGPT Web Custom MCP path)
   const server = await startHttpServer({ projectRoot: tmp, port: 0, host: "127.0.0.1" });
   const { port } = server.address();
@@ -113,12 +132,12 @@ try {
     });
     assert.equal(rpcRes.status, 200);
     const rpcJson = await rpcRes.json();
-    assert.equal(rpcJson.result.tools.length, 7);
+    assert.equal(rpcJson.result.tools.length, 8);
   } finally {
     server.close();
   }
 
-  console.log("Ptechstack MCP Server tests PASSED (stdio + HTTP + all 7 tools verified).");
+  console.log("Ptechstack MCP Server tests PASSED (stdio + HTTP + all 8 tools verified).");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

@@ -1,6 +1,6 @@
 {
   "name": "ptechstack",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Cut always-on AI input token bloat by ~88.6% and sync Agent Skills, workflows, MCP & hard safety policies across Claude Code, Gemini CLI, OpenAI Codex, and ChatGPT Web.",
   "license": "MIT",
   "author": "Ptechstack Contributors",

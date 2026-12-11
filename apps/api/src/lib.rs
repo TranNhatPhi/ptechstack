@@ -17,7 +17,9 @@ use ptechstack_core::{
 use ptechstack_eval::EvaluationEngine;
 use ptechstack_policy::{RbacAction, RbacEnforcer, WorkspaceRole};
 use ptechstack_registry::Registry;
-use ptechstack_workflow::{TaskStore, TelemetryLogger, WorkflowEngine};
+use ptechstack_workflow::{
+    build_handoff_packet, detect_git_head_sha, TaskStore, TelemetryLogger, WorkflowEngine,
+};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::fs;
@@ -132,6 +134,7 @@ pub fn build_router(state: Arc<ApiState>) -> Router {
         .route("/api/tasks/{id}/approve", post(approve_task))
         .route("/api/tasks/{id}/cancel", post(cancel_task))
         .route("/api/tasks/{id}/events", get(get_task_events))
+        .route("/api/tasks/{id}/handoff", get(get_task_handoff))
         .route("/api/evaluations", post(run_evaluation))
         .route("/api/telemetry/otlp", get(export_otlp))
         .route("/api/marketplace", get(get_marketplace))
@@ -401,6 +404,7 @@ async fn create_task(
         workflow_id: Some(tier.default_workflow_id().to_string()),
         title: payload.title,
         objective: payload.objective,
+        pinned_commit_sha: detect_git_head_sha(&state.project_root),
         constraints: payload.constraints,
         acceptance_criteria: criteria,
         verification: vec!["unit_tests".to_string(), "code_review".to_string()],
@@ -546,6 +550,28 @@ async fn get_task_events(
         "history": task.history,
         "events": task.events
     })))
+}
+
+async fn get_task_handoff(
+    State(state): State<Arc<ApiState>>,
+    headers: HeaderMap,
+    AxumPath(id): AxumPath<String>,
+) -> Result<Json<Value>, Response> {
+    authenticate_and_authorize(&state, &headers, RbacAction::ViewResults).await?;
+    let store = TaskStore::new(&state.project_root);
+    let task = store.load(&id).map_err(|e| {
+        (StatusCode::NOT_FOUND, Json(json!({ "error": e.to_string() }))).into_response()
+    })?;
+    let evidence = store.load_evidence(&id).unwrap_or(None);
+    let packet = build_handoff_packet(
+        &state.project_root,
+        &task,
+        evidence.as_ref(),
+        "claude-code",
+        "gemini-cli",
+        2000,
+    );
+    Ok(Json(json!({ "handoff": packet })))
 }
 
 #[derive(Deserialize, Default)]

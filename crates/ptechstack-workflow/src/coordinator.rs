@@ -130,6 +130,7 @@ mod tests {
             workflow_id: Some("feature-development".to_string()),
             title: "Multi-agent check".to_string(),
             objective: "Ensure independent review".to_string(),
+            pinned_commit_sha: None,
             constraints: vec![],
             acceptance_criteria: vec!["Independent reviewer enforced".to_string()],
             verification: vec!["unit_tests".to_string()],

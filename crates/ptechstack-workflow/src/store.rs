@@ -207,6 +207,7 @@ mod tests {
             workflow_id: Some("feature-development".to_string()),
             title: "Add worktree isolation".to_string(),
             objective: "Isolate multi-agent runs in dedicated Git worktrees".to_string(),
+            pinned_commit_sha: None,
             constraints: vec!["Read-only reviewers cannot write files".to_string()],
             acceptance_criteria: vec!["Worktree branch created cleanly".to_string()],
             verification: vec!["cargo test".to_string()],
