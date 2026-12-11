@@ -1,5 +1,5 @@
 name: "Ptechstack Token Budget & Eval Gate"
-description: "Audit AI rule files (CLAUDE.md, GEMINI.md, AGENTS.md, Cursor, Copilot, Windsurf), enforce Progressive Disclosure token budgets, and run 4-dimension Evaluation Gates in CI."
+description: "Audit AI rule files across 7+ platforms, enforce Progressive Disclosure token budgets, and run CI Eval Gates on PRs."
 author: "Ptechstack Contributors"
 
 branding:
