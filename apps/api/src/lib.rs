@@ -2,7 +2,7 @@ pub mod auth;
 pub mod db;
 pub mod workers;
 
-use crate::auth::{parse_role_str, role_to_str, AuthConfig, AuthIdentity};
+use crate::auth::{parse_role_str, role_to_str, AuthConfig, AuthIdentity, DeploymentMode};
 use crate::db::PostgresRepo;
 use crate::workers::{WorkerJobStatus, WorkerStore};
 use axum::extract::{Path as AxumPath, State};
@@ -142,6 +142,7 @@ pub fn build_router(state: Arc<ApiState>) -> Router {
         .route("/api/workers/register", post(register_worker))
         .route("/api/workers/jobs", post(enqueue_worker_job))
         .route("/api/workers/claim", post(claim_worker_job))
+        .route("/api/workers/jobs/{id}/heartbeat", post(heartbeat_worker_job))
         .route("/api/workers/jobs/{id}/complete", post(complete_worker_job))
         .with_state(state)
 }
@@ -159,7 +160,12 @@ async fn authenticate_and_authorize(
 
     let (identity, role) = if let Some(token) = bearer {
         if state.auth.api_token.as_deref() == Some(token) {
-            let role = parse_header_role(headers)?;
+            // P0 Fix: In Production mode, NEVER trust client-supplied X-Ptechstack-Role header.
+            let role = if state.auth.deployment_mode == DeploymentMode::Production {
+                state.auth.api_token_role.unwrap_or(WorkspaceRole::Developer)
+            } else {
+                parse_header_role(headers)?
+            };
             (
                 AuthIdentity {
                     subject: "api-token".to_string(),
@@ -692,6 +698,10 @@ async fn register_worker(
 struct EnqueueJobPayload {
     task_id: String,
     commands: Vec<String>,
+    #[serde(default)]
+    idempotency_key: Option<String>,
+    #[serde(default)]
+    max_attempts: Option<u32>,
 }
 
 async fn enqueue_worker_job(
@@ -710,7 +720,12 @@ async fn enqueue_worker_job(
     }
     let store = WorkerStore::new(&state.project_root);
     let job = store
-        .enqueue_job(payload.task_id.clone(), payload.commands)
+        .enqueue_job_with_options(
+            payload.task_id.clone(),
+            payload.commands,
+            payload.idempotency_key,
+            payload.max_attempts.unwrap_or(3),
+        )
         .map_err(|e| {
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
@@ -754,8 +769,51 @@ async fn claim_worker_job(
 }
 
 #[derive(Deserialize)]
+struct HeartbeatJobPayload {
+    worker_id: String,
+    fencing_token: u64,
+    #[serde(default)]
+    extend_seconds: Option<i64>,
+}
+
+async fn heartbeat_worker_job(
+    State(state): State<Arc<ApiState>>,
+    headers: HeaderMap,
+    AxumPath(job_id): AxumPath<String>,
+    Json(payload): Json<HeartbeatJobPayload>,
+) -> Result<Json<Value>, Response> {
+    authenticate_and_authorize(&state, &headers, RbacAction::CreateTask).await?;
+    let store = WorkerStore::new(&state.project_root);
+    let result = store
+        .heartbeat_job(
+            &job_id,
+            &payload.worker_id,
+            payload.fencing_token,
+            payload.extend_seconds.unwrap_or(120),
+        )
+        .map_err(|e| {
+            let code = if e.kind() == std::io::ErrorKind::InvalidInput {
+                StatusCode::CONFLICT
+            } else {
+                StatusCode::INTERNAL_SERVER_ERROR
+            };
+            (code, Json(json!({ "error": e.to_string() }))).into_response()
+        })?;
+    let Some(job) = result else {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": format!("Job '{job_id}' not found") })),
+        )
+            .into_response());
+    };
+    Ok(Json(json!({ "job": job })))
+}
+
+#[derive(Deserialize)]
 struct CompleteJobPayload {
     worker_id: String,
+    #[serde(default)]
+    fencing_token: Option<u64>,
     passed: bool,
     #[serde(default)]
     rejected_by_policy: bool,
@@ -788,17 +846,19 @@ async fn complete_worker_job(
         .complete_job(
             &job_id,
             &payload.worker_id,
+            payload.fencing_token,
             status,
             payload.exit_code,
             payload.summary.clone(),
             payload.output.clone(),
         )
         .map_err(|e| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({ "error": e.to_string() })),
-            )
-                .into_response()
+            let code = if e.kind() == std::io::ErrorKind::InvalidInput {
+                StatusCode::CONFLICT
+            } else {
+                StatusCode::INTERNAL_SERVER_ERROR
+            };
+            (code, Json(json!({ "error": e.to_string() }))).into_response()
         })?
     else {
         return Err((
@@ -1002,5 +1062,35 @@ mod tests {
         let me: Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(me["identity"]["subject"], "gh|trannhatphi");
         assert_eq!(me["identity"]["role"], "reviewer");
+    }
+
+    #[tokio::test]
+    async fn production_mode_ignores_client_role_header_escalation() {
+        let tmp = tempdir().unwrap();
+        let auth = AuthConfig {
+            deployment_mode: DeploymentMode::Production,
+            api_token: Some("prod-dev-token".to_string()),
+            api_token_role: Some(WorkspaceRole::Developer),
+            ..Default::default()
+        };
+        let state = Arc::new(ApiState::with_config(tmp.path().to_path_buf(), auth, None));
+        let app = build_router(state);
+
+        // Client attempts to spoof `X-Ptechstack-Role: owner` with a developer bearer token
+        let res = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/auth/whoami")
+                    .header("authorization", "Bearer prod-dev-token")
+                    .header("x-ptechstack-role", "owner")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let bytes = res.into_body().collect().await.unwrap().to_bytes();
+        let me: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(me["identity"]["role"], "developer");
     }
 }

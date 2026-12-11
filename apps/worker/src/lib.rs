@@ -1,5 +1,5 @@
 use ptechstack_core::{PolicyDefinition, PolicyRules};
-use ptechstack_policy::{ActionKind, ExecutionContext, PolicyEngine};
+use ptechstack_policy::{parse_command_tokens, ActionKind, ExecutionContext, PolicyEngine};
 use ptechstack_registry::Registry;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -24,6 +24,8 @@ pub struct ClaimedJob {
     pub job_id: String,
     pub task_id: String,
     pub commands: Vec<String>,
+    #[serde(default)]
+    pub fencing_token: u64,
 }
 
 pub struct WorkerRunner {
@@ -83,9 +85,10 @@ impl WorkerRunner {
             read_only: false,
         };
 
-        // Hard Policy Gate: verify EVERY command before spawning a subprocess.
+        // Hard Policy Gate: verify EVERY command before spawning a subprocess (anchored to workspace_root).
         for cmd in &job.commands {
-            if let Err(violation) = engine.evaluate(
+            if let Err(violation) = engine.evaluate_in_workspace(
+                &self.config.workspace_root,
                 &exec_ctx,
                 &ActionKind::RunCommand {
                     command: cmd.clone(),
@@ -93,6 +96,7 @@ impl WorkerRunner {
             ) {
                 let complete_payload = json!({
                     "worker_id": self.config.worker_id,
+                    "fencing_token": job.fencing_token,
                     "passed": false,
                     "rejected_by_policy": true,
                     "exit_code": 126,
@@ -151,6 +155,7 @@ impl WorkerRunner {
 
         let complete_payload = json!({
             "worker_id": self.config.worker_id,
+            "fencing_token": job.fencing_token,
             "passed": all_passed,
             "rejected_by_policy": false,
             "exit_code": last_code,
@@ -221,24 +226,39 @@ fn build_policy_engine(workspace_root: &Path) -> PolicyEngine {
         }
     }
 
-    PolicyEngine::new(policies)
+    PolicyEngine::new(policies).with_command_allowlist([
+        "cargo",
+        "npm",
+        "npx",
+        "node",
+        "pytest",
+        "python",
+        "python3",
+        "go",
+        "git",
+        "ptechstack",
+        "echo",
+    ])
 }
 
+/// Executes a pre-validated command WITHOUT invoking a shell (`sh -c` / `cmd /C`),
+/// preventing shell metacharacter injection across Linux, macOS, and Windows.
 async fn run_shell_command(cwd: &Path, command: &str) -> Result<(i32, String), String> {
-    let output = if cfg!(target_os = "windows") {
-        Command::new("cmd")
-            .args(["/C", command])
-            .current_dir(cwd)
-            .output()
-            .await
-    } else {
-        Command::new("sh")
-            .args(["-c", command])
-            .current_dir(cwd)
-            .output()
-            .await
+    let tokens = parse_command_tokens(command)?;
+    let (exe, args) = tokens
+        .split_first()
+        .ok_or_else(|| "Empty command".to_string())?;
+
+    if exe.eq_ignore_ascii_case("echo") {
+        return Ok((0, args.join(" ")));
     }
-    .map_err(|e| format!("Failed to spawn command: {e}"))?;
+
+    let output = Command::new(exe)
+        .args(args)
+        .current_dir(cwd)
+        .output()
+        .await
+        .map_err(|e| format!("Failed to spawn executable '{exe}': {e}"))?;
 
     let code = output.status.code().unwrap_or(1);
     let mut text = String::from_utf8_lossy(&output.stdout).to_string();

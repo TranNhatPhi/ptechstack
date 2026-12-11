@@ -12,3 +12,6 @@ categories = ["development-tools"]
 [dependencies]
 ptechstack-core = { workspace = true }
 thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

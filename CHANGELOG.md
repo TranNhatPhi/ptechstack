@@ -1,6 +1,20 @@
 # Changelog — Ptechstack
 
-All notable milestones of **Ptechstack** from initial release through **v1.5.0**.
+All notable milestones of **Ptechstack** from initial release through **v1.5.1**.
+
+## [1.5.1] — P0/P1 Security Hardening & Production Reliability
+- **PolicyEngine Security Hardening (`crates/ptechstack-policy`)**:
+  - Blocked arbitrary `ActionKind::RunCommand` for read-only roles/reviewers; added strictly allowlisted `ActionKind::RunReadOnlyCheck` for safe verification commands (`cargo test`, `git diff`, `pytest`, etc.).
+  - Replaced naive substring denylists with tokenized shell-free parsing (`parse_command_tokens`), unconditional shell wrapper & metacharacter blocking (`sh`, `bash`, `cmd`, `powershell`, `;`, `&&`, `||`, `|`, `$(`, backticks), structured `rm -rf` / `git push --force` detection, and strict executable allowlists (`with_command_allowlist`).
+  - Added `evaluate_in_workspace` with `fs::canonicalize` symlink-escape containment, parent-traversal rejection, and case-insensitive protected path matching + cross-app conformance test (`crates/ptechstack-policy/tests/conformance_policy.rs`).
+- **API Authentication & JWT Hardening (`apps/api/src/auth.rs`, `lib.rs`, `main.rs`)**:
+  - Added `DeploymentMode::{Development, Production}` (`PTECHSTACK_ENV=production`); `requires_auth()` now fails closed whenever `GITHUB_OAUTH_CLIENT_ID`, `api_token`, `oidc_hmac_secret`, or Production mode is active.
+  - Refuses startup in Production without valid authentication or OIDC `iss`/`aud`, and ignores client-supplied `X-Ptechstack-Role` header in Production.
+  - Enforced mandatory JWT `exp` claim plus `nbf` and `iat` checks with bounded 60s clock skew.
+- **Storage Split-Brain Prevention & Worker Queue Reliability (`apps/api/src/main.rs`, `workers.rs`, `apps/worker/src/lib.rs`)**:
+  - Added explicit `PTECHSTACK_STORAGE_MODE=team|local` — Team/Production mode fails startup instead of silently falling back to local files if PostgreSQL is unreachable.
+  - Hardened `WorkerStore` with atomic mutex locking, temp-file atomic rename writes, monotonic `fencing_token`, lease expiration & automatic reclamation, `POST /api/workers/jobs/{id}/heartbeat`, `idempotency_key` deduplication, retry ceilings, and `DeadLetter` queue.
+  - Removed `sh -c` / `cmd /C` shell spawning in `ptechstack-worker` in favor of direct `Command::new(exe).args(args)` execution after policy validation.
 
 ## [1.5.0] — Ecosystem Specification v1.0, Universal Contracts, Ed25519 Publisher Signing & 3-OS CI
 - **Ptechstack Ecosystem Specification v1.0 ([`docs/SPECIFICATION.md`](docs/SPECIFICATION.md)) & Updated [`docs/architecture.md`](docs/architecture.md)**: Formal technical constitution covering One Core, Universal Standards, Adapter Architecture, MCP Contracts, Security/Trust Model, and Compatibility Policy (archived original v0.1 blueprint to `docs/archive/`).

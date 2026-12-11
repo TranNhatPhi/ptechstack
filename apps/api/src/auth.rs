@@ -6,9 +6,22 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::env;
 
+const MAX_CLOCK_SKEW_SECS: i64 = 60;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DeploymentMode {
+    #[default]
+    Development,
+    Production,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct AuthConfig {
+    pub deployment_mode: DeploymentMode,
     pub api_token: Option<String>,
+    /// Server-side role bound to `api_token` in Production mode (prevents client X-Ptechstack-Role spoofing).
+    pub api_token_role: Option<WorkspaceRole>,
     pub oidc_issuer: Option<String>,
     pub oidc_audience: Option<String>,
     pub oidc_hmac_secret: Option<String>,
@@ -38,8 +51,20 @@ impl AuthConfig {
             .map(|raw| parse_role_map(&raw))
             .unwrap_or_default();
 
+        let env_mode = non_empty("PTECHSTACK_ENV")
+            .or_else(|| non_empty("PTECHSTACK_DEPLOYMENT_MODE"))
+            .map(|s| s.to_lowercase());
+        let deployment_mode = match env_mode.as_deref() {
+            Some("production" | "prod") => DeploymentMode::Production,
+            _ => DeploymentMode::Development,
+        };
+        let api_token_role = non_empty("PTECHSTACK_API_TOKEN_ROLE")
+            .and_then(|r| parse_role_str(&r));
+
         Self {
+            deployment_mode,
             api_token: non_empty("PTECHSTACK_API_TOKEN"),
+            api_token_role,
             oidc_issuer: non_empty("PTECHSTACK_OIDC_ISSUER"),
             oidc_audience: non_empty("PTECHSTACK_OIDC_AUDIENCE"),
             oidc_hmac_secret: non_empty("PTECHSTACK_OIDC_HMAC_SECRET"),
@@ -49,8 +74,34 @@ impl AuthConfig {
         }
     }
 
+    /// Fail-closed auth requirement: Production mode OR any configured auth provider (including GitHub OAuth)
+    /// MUST require authentication and never silently drop into local unauthenticated header mode.
     pub fn requires_auth(&self) -> bool {
-        self.api_token.is_some() || self.oidc_hmac_secret.is_some()
+        self.deployment_mode == DeploymentMode::Production
+            || self.api_token.is_some()
+            || self.oidc_hmac_secret.is_some()
+            || self.github_client_id.is_some()
+    }
+
+    /// Validates that Production deployments have strict authentication & OIDC issuer/audience configured.
+    pub fn validate_for_startup(&self) -> Result<(), String> {
+        if self.deployment_mode == DeploymentMode::Production {
+            if self.api_token.is_none() && self.oidc_hmac_secret.is_none() {
+                return Err(
+                    "Production startup refused: configure PTECHSTACK_API_TOKEN or PTECHSTACK_OIDC_HMAC_SECRET (local header auth is forbidden in production)."
+                        .to_string(),
+                );
+            }
+            if self.oidc_hmac_secret.is_some()
+                && (self.oidc_issuer.is_none() || self.oidc_audience.is_none())
+            {
+                return Err(
+                    "Production startup refused: PTECHSTACK_OIDC_ISSUER and PTECHSTACK_OIDC_AUDIENCE are required when OIDC JWT auth is enabled."
+                        .to_string(),
+                );
+            }
+        }
+        Ok(())
     }
 
     pub fn active_modes(&self) -> Vec<&'static str> {
@@ -111,10 +162,37 @@ impl AuthConfig {
         let claims: Value = serde_json::from_slice(&payload_bytes)
             .map_err(|e| format!("Invalid JWT payload JSON: {e}"))?;
 
-        if let Some(exp) = claims.get("exp").and_then(|v| v.as_i64()) {
-            if Utc::now().timestamp() >= exp {
-                return Err("JWT token has expired".to_string());
+        let now = Utc::now().timestamp();
+
+        // P0/P1 Fix: `exp` claim is MANDATORY on all JWTs.
+        let exp = claims
+            .get("exp")
+            .and_then(|v| v.as_i64())
+            .ok_or_else(|| "JWT missing required 'exp' claim".to_string())?;
+        if now >= exp + MAX_CLOCK_SKEW_SECS {
+            return Err("JWT token has expired".to_string());
+        }
+
+        // Enforce `nbf` (Not Before) with bounded clock skew when present.
+        if let Some(nbf) = claims.get("nbf").and_then(|v| v.as_i64()) {
+            if now + MAX_CLOCK_SKEW_SECS < nbf {
+                return Err("JWT token is not yet valid ('nbf' in the future)".to_string());
             }
+        }
+
+        // Reject future-dated `iat` claims beyond clock skew.
+        if let Some(iat) = claims.get("iat").and_then(|v| v.as_i64()) {
+            if iat > now + MAX_CLOCK_SKEW_SECS {
+                return Err("JWT 'iat' claim is in the future".to_string());
+            }
+        }
+
+        if self.deployment_mode == DeploymentMode::Production
+            && (self.oidc_issuer.is_none() || self.oidc_audience.is_none())
+        {
+            return Err(
+                "Production OIDC verification requires configured issuer and audience".to_string(),
+            );
         }
 
         if let Some(expected_iss) = &self.oidc_issuer {
@@ -399,15 +477,62 @@ mod tests {
         };
 
         let expired = sign_test_hs256_jwt(
-            &json!({ "sub": "bob", "exp": Utc::now().timestamp() - 10 }),
+            &json!({ "sub": "bob", "exp": Utc::now().timestamp() - 120 }),
             secret,
         );
         assert!(cfg.verify_oidc_jwt(&expired).is_err());
+
+        // P0/P1 Regression: JWT missing `exp` MUST be rejected
+        let missing_exp = sign_test_hs256_jwt(&json!({ "sub": "bob" }), secret);
+        assert!(cfg
+            .verify_oidc_jwt(&missing_exp)
+            .unwrap_err()
+            .contains("exp"));
+
+        // Future `nbf` MUST be rejected
+        let future_nbf = sign_test_hs256_jwt(
+            &json!({
+                "sub": "bob",
+                "nbf": Utc::now().timestamp() + 300,
+                "exp": Utc::now().timestamp() + 600
+            }),
+            secret,
+        );
+        assert!(cfg
+            .verify_oidc_jwt(&future_nbf)
+            .unwrap_err()
+            .contains("nbf"));
 
         let wrong_secret = sign_test_hs256_jwt(
             &json!({ "sub": "bob", "exp": Utc::now().timestamp() + 300 }),
             "different-secret",
         );
         assert!(cfg.verify_oidc_jwt(&wrong_secret).is_err());
+    }
+
+    #[test]
+    fn enforces_fail_closed_auth_for_github_oauth_and_production_mode() {
+        // P0 Regression: configuring GitHub OAuth alone MUST require auth
+        let gh_only = AuthConfig {
+            github_client_id: Some("gh-client-123".to_string()),
+            ..Default::default()
+        };
+        assert!(gh_only.requires_auth());
+
+        // Production mode without auth providers must fail startup validation
+        let prod_no_auth = AuthConfig {
+            deployment_mode: DeploymentMode::Production,
+            ..Default::default()
+        };
+        assert!(prod_no_auth.requires_auth());
+        assert!(prod_no_auth.validate_for_startup().is_err());
+
+        // Production mode with OIDC secret but missing issuer/audience must fail startup validation
+        let prod_incomplete_oidc = AuthConfig {
+            deployment_mode: DeploymentMode::Production,
+            oidc_hmac_secret: Some("secret".to_string()),
+            ..Default::default()
+        };
+        assert!(prod_incomplete_oidc.validate_for_startup().is_err());
     }
 }

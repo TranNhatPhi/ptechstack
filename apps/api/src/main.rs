@@ -1,4 +1,4 @@
-use ptechstack_api::auth::AuthConfig;
+use ptechstack_api::auth::{AuthConfig, DeploymentMode};
 use ptechstack_api::db::PostgresRepo;
 use ptechstack_api::{build_router, ApiState};
 use std::env;
@@ -19,6 +19,18 @@ async fn main() {
         .unwrap_or(8080);
 
     let auth = AuthConfig::from_env();
+    // P0 Fix: Refuse to boot in Production without valid authentication configured.
+    if let Err(err) = auth.validate_for_startup() {
+        eprintln!("FATAL: {err}");
+        std::process::exit(1);
+    }
+
+    let explicit_storage_mode = env::var("PTECHSTACK_STORAGE_MODE")
+        .ok()
+        .map(|s| s.trim().to_lowercase());
+    let require_postgres = matches!(explicit_storage_mode.as_deref(), Some("team" | "postgres"))
+        || auth.deployment_mode == DeploymentMode::Production;
+
     let db = match env::var("DATABASE_URL")
         .ok()
         .filter(|u| !u.trim().is_empty())
@@ -29,17 +41,32 @@ async fn main() {
                 Some(Arc::new(repo))
             }
             Err(err) => {
-                eprintln!("Warning: {err} — falling back to local file storage.");
+                // P1 Fix: Never silently fall back to local files in Team/Production mode (prevents split-brain).
+                if require_postgres {
+                    eprintln!(
+                        "FATAL: PostgreSQL is required in team/production mode, refusing silent local fallback: {err}"
+                    );
+                    std::process::exit(1);
+                }
+                eprintln!("Warning (local dev mode): {err} — using local file storage.");
                 None
             }
         },
-        None => None,
+        None => {
+            if matches!(explicit_storage_mode.as_deref(), Some("team" | "postgres")) {
+                eprintln!(
+                    "FATAL: PTECHSTACK_STORAGE_MODE=team requires DATABASE_URL to be configured."
+                );
+                std::process::exit(1);
+            }
+            None
+        }
     };
 
     let storage_mode = if db.is_some() {
-        "postgres+local"
+        "team(postgres)"
     } else {
-        "local"
+        "local(file)"
     };
     let auth_modes = auth.active_modes().join(", ");
 
@@ -54,12 +81,21 @@ async fn main() {
         .expect("Failed to bind TCP listener");
 
     println!(
-        "Ptechstack Axum API v{} listening on http://{} (root={}, storage={}, auth=[{}])",
+        "Ptechstack Axum API v{} listening on http://{} (mode={}, root={}, storage={}, auth=[{}])",
         env!("CARGO_PKG_VERSION"),
         addr,
+        auth_deployment_label(require_postgres),
         project_root.display(),
         storage_mode,
         auth_modes
     );
     axum::serve(listener, app).await.expect("Axum server error");
+}
+
+fn auth_deployment_label(is_prod: bool) -> &'static str {
+    if is_prod {
+        "production"
+    } else {
+        "development"
+    }
 }

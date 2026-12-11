@@ -31,7 +31,7 @@
 | **2. Real-Time Token Auditing (`ptechstack budget`)** | Scans root rule files vs. lazy skill assets in milliseconds and flags any rule file exceeding your token threshold (`--max-always-on`). | Instant visibility into context bloat before it hits your API bill |
 | **3. Strictly Bounded Context (`context-pack`)** | Packages Task Contract + `git diff --stat` into a deterministic file capped at `--max-tokens` (e.g., `3500`) for seamless handoff across AIs. | Eliminates re-explaining repos & stops accidental mega-diff token spikes |
 | **4. Adaptive Ceremony (`--tier quick \| standard \| strict`)** | Matches workflow weight to task risk: small fixes run `tdd → verify` (`quick`), while major features run full approval + review (`standard`/`strict`). | **Zero over-ceremony** — save 3–4× turns & tokens on routine bugfixes |
-| **5. Multi-AI Cost Routing & Hard Rust Guardrails** | Route long-context exploration/review to Gemini CLI, coding to Claude/Codex, planning to ChatGPT — with Rust enforcing read-only reviews, Git worktree isolation (`--isolate`), and evidence gates. | Lower model cost per role + **zero wasted rework loops** from hallucinated "tests passed" |
+| **5. Multi-AI Cost Routing & Hard Rust Guardrails** | Route long-context exploration/review to Gemini CLI, coding to Claude/Codex, planning to ChatGPT — with Rust enforcing read-only boundaries, command allowlists, canonical workspace path containment, Git worktree isolation (`--isolate`), and evidence gates. | Lower model cost per role + verifiable test/review evidence before completion |
 
 ---
 
@@ -41,7 +41,7 @@
 | --- | --- | --- |
 | **Always-on Token Bloat** — Every chat turn pays for unused checklists & playbooks | Progressive Disclosure (`ptechstack sync --compact`) + `ptechstack budget` | **~88.6% fewer always-on tokens/turn** |
 | **Over-Ceremony on Small Tasks** — 5-line bugfix triggers 6 heavy steps | Adaptive Ceremony Tiers (`--tier quick \| standard \| strict`) | Faster cycles, zero wasted planning turns |
-| **Vendor Lock-In & Context Drift** — Copy-pasting rules across 7+ AI tools | One Source of Truth → native sync + bounded `ptechstack handoff` | Write once, stay 100% synced across 7+ AIs |
+| **Vendor Lock-In & Context Drift** — Copy-pasting rules across 7+ AI tools | One Source of Truth → native sync + bounded `ptechstack handoff` | Write once, compile consistent Progressive Disclosure indexes across 7+ AIs |
 | **Prompt-Only Safety & Self-Grading** — Agents skip tests or self-approve | Rust Policy Engine + Evidence Gate + Independent Cross-Provider Reviewer | Objective, reproducible verification |
 | **Hard-to-Share Team Workflows** — No standard packaging or validation | GitHub Packs (`ptechstack install github:owner/repo` + `new-pack`) | Reusable, auto-validated community libraries |
 
@@ -50,7 +50,7 @@
 </p>
 
 <details open>
-<summary><strong>Verified live benchmark from <code>ptechstack.exe v0.3.0</code> (7 skills, 6 workflows, 16 assets synced to 61 files across all 4 AIs)</strong></summary>
+<summary><strong>Measured token benchmark (reproducible on v1.5+ via <code>npx ptechstack budget</code> — 7 skills, 16 assets)</strong></summary>
 
 ```text
 $ ptechstack sync --compact
@@ -432,7 +432,8 @@ ptechstack/
 - **v1.2.0 (Done)**: **7 AI Coding Platforms** — added native Progressive Disclosure adapters for **Cursor** (`.cursor/rules/*.mdc` with `alwaysApply: false`), **GitHub Copilot** (`.github/copilot-instructions.md` + `.github/instructions/*.instructions.md`), and **Windsurf** (`.windsurf/rules/*.md` with `trigger: model_decision`).
 - **v1.3.0 (Done)**: **Typed Cross-AI Handoff Packets & Pinned Commit SHA** (`ptechstack handoff --from claude-code --to gemini-cli`, `TaskContract.pinned_commit_sha`, 8th MCP tool `ptechstack.get_handoff_packet`, and `GET /api/tasks/{id}/handoff`).
 - **v1.4.0 – v1.4.1 (Done)**: **Open Ecosystem, True One Core & Community-First Architecture** — Open Community Registry Index (`marketplace/index.json`, `ptechstack marketplace`), Pluggable Declarative Custom Adapters (`.ptechstack/adapters/*.yaml` + `examples/custom-adapters/{cline,aider}.yaml`, `ptechstack adapters`), Native Pure-Rust HTTP MCP (`ptechstack mcp --http --port 8787`), Official GitHub Marketplace Action (`action.yml`), Live Ecosystem Hub (`site/`), and Open Governance ([`GOVERNANCE.md`](GOVERNANCE.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)).
-- **v1.5.0 (Current)**: **Ecosystem Specification v1.0, Universal Contracts, Ed25519 Publisher Signing & 3-OS CI** — Normative [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md) + updated [`docs/architecture.md`](docs/architecture.md), complete **9 Universal JSON Schemas** (`schemas/` + `validate-schemas.mjs`), single-source version synchronizer (`scripts/sync-version.mjs`), pure-Rust **Ed25519 asymmetric publisher signing** (`ptechstack keygen`, `sign --private-key`, `verify-pack --public-key`), Marketplace v1.1 trust metadata (`version`, `ptechstack_compat`, `dependencies`, `publisher_public_key`), and **3-OS CI Matrix** (Linux, macOS, Windows).
+- **v1.5.0 (Done)**: **Ecosystem Specification v1.0, Universal Contracts, Ed25519 Publisher Signing & 3-OS CI** — Normative [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md) + updated [`docs/architecture.md`](docs/architecture.md), complete **9 Universal JSON Schemas** (`schemas/` + `validate-schemas.mjs`), single-source version synchronizer (`scripts/sync-version.mjs`), pure-Rust **Ed25519 asymmetric publisher signing** (`ptechstack keygen`, `sign --private-key`, `verify-pack --public-key`), Marketplace v1.1 trust metadata (`version`, `ptechstack_compat`, `dependencies`, `publisher_public_key`), and **3-OS CI Matrix** (Linux, macOS, Windows).
+- **v1.5.1 (Current — Security Hardening & Production Reliability)**: **Hardened PolicyEngine** (blocks `RunCommand` for read-only roles, shell-free token parsing + executable allowlist + shell wrapper/metacharacter blocking, real `fs::canonicalize` symlink-escape & traversal containment), **Fail-Closed API Auth & Strict JWT** (`DeploymentMode::Production`, GitHub OAuth included in `requires_auth()`, client `X-Ptechstack-Role` ignored in Production, mandatory `exp` + `nbf`/`iat`/`iss`/`aud` enforcement), **Explicit Local vs. Team Storage Mode** (refuses silent local fallback when PostgreSQL is required), and **Atomic Worker Lease, Heartbeat, Fencing Tokens, Idempotency & Dead-Letter Queue**.
 
 ## Specification, Contributing, Governance & License
 
