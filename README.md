@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Cut ~88% of always-on AI token bloat. Write skills &amp; policies once, run everywhere.</strong><br/>
-  A fast, pure-Rust CLI &amp; Progressive Disclosure engine for <strong>Claude Code</strong>, <strong>Gemini CLI</strong>, <strong>OpenAI Codex</strong>, and <strong>ChatGPT Web</strong>.
+  A fast, pure-Rust CLI &amp; Progressive Disclosure engine for <strong>Claude Code</strong>, <strong>Gemini CLI</strong>, <strong>OpenAI Codex</strong>, <strong>ChatGPT Web</strong>, <strong>Cursor</strong>, <strong>GitHub Copilot</strong>, and <strong>Windsurf</strong>.
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
   <a href="https://github.com/TranNhatPhi/ptechstack/actions/workflows/ci.yml"><img src="https://github.com/TranNhatPhi/ptechstack/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/TranNhatPhi/ptechstack/releases"><img src="https://img.shields.io/github/v/release/TranNhatPhi/ptechstack" alt="Release" /></a>
   <img src="https://img.shields.io/badge/Always--On%20Tokens--88.6%25-10b981?style=flat" alt="Token Savings" />
-  <img src="https://img.shields.io/badge/Adapters-Claude%20%7C%20Gemini%20%7C%20Codex%20%7C%20ChatGPT-6366f1?style=flat" alt="4 AI Adapters" />
+  <img src="https://img.shields.io/badge/Adapters-7%20AI%20Platforms-6366f1?style=flat" alt="7 AI Adapters" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
 </p>
 
@@ -93,6 +93,9 @@ Estimated per-turn input token savings:             88.6%
 | **Gemini CLI** | `LocalAgentAdapter` | `GEMINI.md`, `.gemini/skills/`, `.gemini/agents/`, `.gemini/settings.json` |
 | **OpenAI Codex** | `LocalAgentAdapter` | `AGENTS.md`, `.agents/skills/`, `.codex/config.toml` |
 | **ChatGPT Web** | `RemoteAssistantAdapter` | `.ptechstack/chatgpt/PROJECT_INSTRUCTIONS.md`, `SKILL_PACK.md`, `TASK_PACKET_TEMPLATE.md`, `mcp-manifest.json` |
+| **Cursor** | `LocalAgentAdapter` | `.cursor/rules/ptechstack-core.mdc` (`alwaysApply: true`), `.cursor/rules/<skill>.mdc` (`alwaysApply: false` lazy load) |
+| **GitHub Copilot** | `LocalAgentAdapter` | `.github/copilot-instructions.md`, `.github/instructions/<skill>.instructions.md` |
+| **Windsurf** | `LocalAgentAdapter` | `.windsurf/rules/ptechstack-core.md` (`trigger: always_on`), `.windsurf/rules/<skill>.md` (`trigger: model_decision`) |
 
 ---
 
@@ -411,7 +414,8 @@ ptechstack/
 - **v0.9 (Done)**: Pure-Rust **Remote Cloud Worker (`apps/worker` / `ptechstack-worker`)** with hard PolicyEngine command guardrails & job queue API, **VS Code / Cursor / Windsurf Extension (`extensions/vscode/`)**, **7th Dashboard screen (Team Skill Marketplace + Remote Workers)**, and triple binary releases (`ptechstack` + `ptechstack-api` + `ptechstack-worker`).
 - **v1.0.0 GA (Done)**: **Cryptographic Community Pack Signing** (`ptechstack sign` / `ptechstack verify-pack`), **Production Kubernetes Helm Chart** (`deploy/helm/ptechstack/`), **JetBrains IDE Plugin** (`extensions/jetbrains/`), full [`CHANGELOG.md`](CHANGELOG.md), and 7 automated CI verification suites.
 - **v1.0.1 (Done)**: Official **NPM / `npx` distribution** (`npm install -g ptechstack`, `npx ptechstack doctor --fix`, `npx -y ptechstack mcp`), short stack aliases (`ptechstack add core|claude|nextjs|python-ai|rust`), automated NPM release publishing, and 8 CI verification suites.
-- **v1.1.0 (Current)**: **`ptechstack import <CLAUDE.md|.cursorrules>`** — 1-command automatic converter that splits existing monolithic rule files into lazy-loaded `SKILL.md` skills with safety backups, `--dry-run` preview, and live **Before vs. After token savings report**.
+- **v1.1.0 (Done)**: **`ptechstack import <CLAUDE.md|.cursorrules>`** — 1-command automatic converter that splits existing monolithic rule files into lazy-loaded `SKILL.md` skills with safety backups, `--dry-run` preview, and live **Before vs. After token savings report**.
+- **v1.2.0 (Current)**: **7 AI Coding Platforms** — added native Progressive Disclosure adapters for **Cursor** (`.cursor/rules/*.mdc` with `alwaysApply: false`), **GitHub Copilot** (`.github/copilot-instructions.md` + `.github/instructions/*.instructions.md`), and **Windsurf** (`.windsurf/rules/*.md` with `trigger: model_decision`).
 
 ## Contributing & License
 

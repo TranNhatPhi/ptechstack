@@ -226,6 +226,33 @@ function detectAdapters(projectRoot) {
         path.join(projectRoot, ".ptechstack", "chatgpt", "PROJECT_INSTRUCTIONS.md")
       ),
     },
+    {
+      id: "cursor",
+      name: "Cursor",
+      category: "Local Agent",
+      rules_file: ".cursor/rules/ptechstack-core.mdc",
+      synced: fs.existsSync(
+        path.join(projectRoot, ".cursor", "rules", "ptechstack-core.mdc")
+      ),
+    },
+    {
+      id: "copilot",
+      name: "GitHub Copilot",
+      category: "Local Agent",
+      rules_file: ".github/copilot-instructions.md",
+      synced: fs.existsSync(
+        path.join(projectRoot, ".github", "copilot-instructions.md")
+      ),
+    },
+    {
+      id: "windsurf",
+      name: "Windsurf",
+      category: "Local Agent",
+      rules_file: ".windsurf/rules/ptechstack-core.md",
+      synced: fs.existsSync(
+        path.join(projectRoot, ".windsurf", "rules", "ptechstack-core.md")
+      ),
+    },
   ];
 }
 

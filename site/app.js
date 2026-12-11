@@ -59,6 +59,28 @@ const ADAPTER_PREVIEWS = {
 
 # Start HTTP MCP bridge for ChatGPT Web custom connectors:
 $ PTECHSTACK_MCP_TOKEN="secret" node adapters/chatgpt/mcp-server/index.mjs --http --port 8787`,
+
+  cursor: `Generated Native Outputs (Cursor — LocalAgentAdapter):
+└── .cursor/rules/
+    ├── ptechstack-core.mdc          (alwaysApply: true, ~377 tokens lean index)
+    ├── feature-planning.mdc         (alwaysApply: false — Agent-Requested lazy load)
+    ├── code-review.mdc              (alwaysApply: false — read-only review skill)
+    └── verification-before-completion.mdc`,
+
+  copilot: `Generated Native Outputs (GitHub Copilot — LocalAgentAdapter):
+└── .github/
+    ├── copilot-instructions.md      (~377 tokens lean Progressive Disclosure index)
+    └── instructions/
+        ├── feature-planning.instructions.md
+        ├── code-review.instructions.md
+        └── verification-before-completion.instructions.md`,
+
+  windsurf: `Generated Native Outputs (Windsurf — LocalAgentAdapter):
+└── .windsurf/rules/
+    ├── ptechstack-core.md           (trigger: always_on, ~377 tokens lean index)
+    ├── feature-planning.md          (trigger: model_decision — lazy loaded)
+    ├── code-review.md               (trigger: model_decision — read-only)
+    └── verification-before-completion.md`,
 };
 
 export function computeSavings({ skills, turnsPerDay, devs, pricePerMillion }) {

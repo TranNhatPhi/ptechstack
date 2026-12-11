@@ -8,6 +8,9 @@ pub enum AdapterTarget {
     GeminiCli,
     Codex,
     ChatgptWeb,
+    Cursor,
+    Copilot,
+    Windsurf,
 }
 
 impl AdapterTarget {
@@ -17,6 +20,9 @@ impl AdapterTarget {
             Self::GeminiCli,
             Self::Codex,
             Self::ChatgptWeb,
+            Self::Cursor,
+            Self::Copilot,
+            Self::Windsurf,
         ]
     }
 
@@ -26,6 +32,9 @@ impl AdapterTarget {
             Self::GeminiCli => "gemini-cli",
             Self::Codex => "codex",
             Self::ChatgptWeb => "chatgpt-web",
+            Self::Cursor => "cursor",
+            Self::Copilot => "copilot",
+            Self::Windsurf => "windsurf",
         }
     }
 }

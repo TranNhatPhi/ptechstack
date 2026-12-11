@@ -12,7 +12,14 @@ impl BudgetAnalyzer {
         let mut always_on_files = Vec::new();
         let mut warnings = Vec::new();
 
-        for rel in ["CLAUDE.md", "GEMINI.md", "AGENTS.md"] {
+        for rel in [
+            "CLAUDE.md",
+            "GEMINI.md",
+            "AGENTS.md",
+            ".cursor/rules/ptechstack-core.mdc",
+            ".github/copilot-instructions.md",
+            ".windsurf/rules/ptechstack-core.md",
+        ] {
             let path = project_root.join(rel);
             if path.is_file() {
                 if let Ok(content) = fs::read_to_string(&path) {

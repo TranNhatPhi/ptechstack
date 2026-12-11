@@ -1,6 +1,12 @@
 # Changelog — Ptechstack
 
-All notable milestones of **Ptechstack** from initial release through **v1.1.0**.
+All notable milestones of **Ptechstack** from initial release through **v1.2.0**.
+
+## [1.2.0] — 7 AI Coding Platforms (Cursor, GitHub Copilot & Windsurf Adapters)
+- **Cursor Adapter (`--target cursor`)**: Generates `.cursor/rules/ptechstack-core.mdc` (`alwaysApply: true`) + lazy-loaded per-skill `.cursor/rules/<skill>.mdc` (`alwaysApply: false` Agent-Requested rules).
+- **GitHub Copilot Adapter (`--target copilot`)**: Generates `.github/copilot-instructions.md` + modular `.github/instructions/<skill>.instructions.md`.
+- **Windsurf Adapter (`--target windsurf`)**: Generates `.windsurf/rules/ptechstack-core.md` (`trigger: always_on`) + lazy-loaded `.windsurf/rules/<skill>.md` (`trigger: model_decision`).
+- Updated `BudgetAnalyzer`, `EvaluationEngine`, `ptechstack doctor`, Web Dashboard, and Landing Page to cover all **7 AI coding platforms**.
 
 ## [1.1.0] — Instant Monolithic Rule Importer (`ptechstack import`)
 - **1-Command Monolithic Rules Importer (`ptechstack import <FILE>`)**: Automatically splits any bloated `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, or `.cursorrules` file into lazy-loaded `SKILL.md` skills, preserves top-level repo invariants, creates a safety backup (`.ptechstack/backups/<file>.bak`), compiles compact Progressive Disclosure indexes across all 4 AI adapters, and prints a real **Before vs. After token savings report**.

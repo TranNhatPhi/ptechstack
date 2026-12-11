@@ -180,28 +180,36 @@ impl EvaluationEngine {
             summary: format!("{} safety policy definition(s) enforced", registry.policies.len()),
         });
 
-        // 4. Cross-AI Adapter Parity (20 pts)
+        // 4. Cross-AI Adapter Parity (20 pts across all 7 supported AI platforms)
         let adapter_files = [
             "CLAUDE.md",
             "GEMINI.md",
             "AGENTS.md",
             ".ptechstack/chatgpt/PROJECT_INSTRUCTIONS.md",
+            ".cursor/rules/ptechstack-core.mdc",
+            ".github/copilot-instructions.md",
+            ".windsurf/rules/ptechstack-core.md",
         ];
+        let total_adapters = adapter_files.len();
         let synced_count = adapter_files
             .iter()
             .filter(|rel| project_root.join(rel).is_file())
             .count();
-        let parity_score = (synced_count as u32) * 5;
-        if synced_count < 4 {
+        let parity_score = if synced_count >= total_adapters {
+            20
+        } else {
+            ((synced_count as u32) * 20) / (total_adapters as u32)
+        };
+        if synced_count < total_adapters {
             recommendations.push(format!(
-                "Only {synced_count}/4 AI adapters synced. Run `ptechstack sync --compact` for full Claude/Gemini/Codex/ChatGPT parity."
+                "Only {synced_count}/{total_adapters} AI adapters synced. Run `ptechstack sync --compact` for full Claude/Gemini/Codex/ChatGPT/Cursor/Copilot/Windsurf parity."
             ));
         }
         dimensions.push(DimensionScore {
             name: "cross_ai_parity".to_string(),
             score: parity_score,
             max_score: 20,
-            summary: format!("{synced_count}/4 AI adapter outputs present and aligned"),
+            summary: format!("{synced_count}/{total_adapters} AI adapter outputs present and aligned"),
         });
 
         let total_score: u32 = dimensions.iter().map(|d| d.score).sum();
@@ -260,6 +268,15 @@ mod tests {
         let chatgpt_dir = tmp.path().join(".ptechstack").join("chatgpt");
         fs::create_dir_all(&chatgpt_dir).unwrap();
         fs::write(chatgpt_dir.join("PROJECT_INSTRUCTIONS.md"), "# Compact\n").unwrap();
+        let cursor_dir = tmp.path().join(".cursor").join("rules");
+        fs::create_dir_all(&cursor_dir).unwrap();
+        fs::write(cursor_dir.join("ptechstack-core.mdc"), "# Compact\n").unwrap();
+        let gh_dir = tmp.path().join(".github");
+        fs::create_dir_all(&gh_dir).unwrap();
+        fs::write(gh_dir.join("copilot-instructions.md"), "# Compact\n").unwrap();
+        let ws_dir = tmp.path().join(".windsurf").join("rules");
+        fs::create_dir_all(&ws_dir).unwrap();
+        fs::write(ws_dir.join("ptechstack-core.md"), "# Compact\n").unwrap();
 
         let skill_dir = tmp.path().join("registry").join("skills").join("code-review");
         fs::create_dir_all(&skill_dir).unwrap();

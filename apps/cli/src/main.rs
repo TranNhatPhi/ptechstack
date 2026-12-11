@@ -40,6 +40,9 @@ enum TargetArg {
     GeminiCli,
     Codex,
     ChatgptWeb,
+    Cursor,
+    Copilot,
+    Windsurf,
 }
 
 impl From<TargetArg> for AdapterTarget {
@@ -49,6 +52,9 @@ impl From<TargetArg> for AdapterTarget {
             TargetArg::GeminiCli => AdapterTarget::GeminiCli,
             TargetArg::Codex => AdapterTarget::Codex,
             TargetArg::ChatgptWeb => AdapterTarget::ChatgptWeb,
+            TargetArg::Cursor => AdapterTarget::Cursor,
+            TargetArg::Copilot => AdapterTarget::Copilot,
+            TargetArg::Windsurf => AdapterTarget::Windsurf,
         }
     }
 }
@@ -1231,13 +1237,16 @@ fn cmd_doctor(root: &Path, fix: bool, as_json: bool) -> Result<()> {
             "GEMINI.md",
             "AGENTS.md",
             ".ptechstack/chatgpt/PROJECT_INSTRUCTIONS.md",
+            ".cursor/rules/ptechstack-core.mdc",
+            ".github/copilot-instructions.md",
+            ".windsurf/rules/ptechstack-core.md",
         ];
         let missing_any = adapter_files.iter().any(|f| !root.join(f).is_file());
         let budget_pre = BudgetAnalyzer::analyze(root, 800);
         if missing_any || !budget_pre.warnings.is_empty() {
             cmd_sync(root, Vec::new(), &SyncOptions { compact: true })?;
             actions_taken.push(
-                "Synced all 4 AI adapters in Progressive Disclosure compact mode".to_string(),
+                "Synced all 7 AI adapters in Progressive Disclosure compact mode".to_string(),
             );
         }
     }
@@ -1265,7 +1274,11 @@ fn cmd_doctor(root: &Path, fix: bool, as_json: bool) -> Result<()> {
         ("Gemini CLI", "GEMINI.md"),
         ("OpenAI Codex", "AGENTS.md"),
         ("ChatGPT Web", ".ptechstack/chatgpt/PROJECT_INSTRUCTIONS.md"),
+        ("Cursor", ".cursor/rules/ptechstack-core.mdc"),
+        ("GitHub Copilot", ".github/copilot-instructions.md"),
+        ("Windsurf", ".windsurf/rules/ptechstack-core.md"),
     ];
+    let total_adapters = adapter_files.len();
     let synced_adapters = adapter_files
         .iter()
         .filter(|(_, rel)| root.join(rel).is_file())
@@ -1295,8 +1308,8 @@ fn cmd_doctor(root: &Path, fix: bool, as_json: bool) -> Result<()> {
         }),
         json!({
             "name": "cross_ai_adapters",
-            "status": if synced_adapters == 4 { "pass" } else { "warn" },
-            "detail": format!("{synced_adapters}/4 AI adapters synced (Claude, Gemini, Codex, ChatGPT)")
+            "status": if synced_adapters == total_adapters { "pass" } else { "warn" },
+            "detail": format!("{synced_adapters}/{total_adapters} AI adapters synced (Claude, Gemini, Codex, ChatGPT, Cursor, Copilot, Windsurf)")
         }),
         json!({
             "name": "token_budget",
@@ -1583,10 +1596,10 @@ fn cmd_import(
         savings_percent
     );
     if !dry_run && !no_sync {
-        println!("\nSynced compact Progressive Disclosure indexes to Claude Code, Gemini CLI, Codex & ChatGPT Web!");
+        println!("\nSynced compact Progressive Disclosure indexes to all 7 AI adapters (Claude, Gemini, Codex, ChatGPT, Cursor, Copilot, Windsurf)!");
     } else if dry_run {
         println!(
-            "\nRe-run without `--dry-run` to extract skills and optimize all 4 AI adapters automatically."
+            "\nRe-run without `--dry-run` to extract skills and optimize all 7 AI adapters automatically."
         );
     }
     Ok(())
