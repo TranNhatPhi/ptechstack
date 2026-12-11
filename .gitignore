@@ -23,4 +23,5 @@ packages/npm-cli/vendor/
 Thumbs.db
 .vscode/
 .idea/
+*.vsix
 *.log
