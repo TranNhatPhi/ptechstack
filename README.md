@@ -41,7 +41,7 @@
 | --- | --- | --- |
 | **Always-on Token Bloat** — Every chat turn pays for unused checklists & playbooks | Progressive Disclosure (`ptechstack sync --compact`) + `ptechstack budget` | **~88.6% fewer always-on tokens/turn** |
 | **Over-Ceremony on Small Tasks** — 5-line bugfix triggers 6 heavy steps | Adaptive Ceremony Tiers (`--tier quick \| standard \| strict`) | Faster cycles, zero wasted planning turns |
-| **Vendor Lock-In & Context Drift** — Copy-pasting rules across 4 AI tools | One Source of Truth → native sync + bounded `ptechstack context-pack` | Write once, stay 100% synced across 4 AIs |
+| **Vendor Lock-In & Context Drift** — Copy-pasting rules across 7+ AI tools | One Source of Truth → native sync + bounded `ptechstack handoff` | Write once, stay 100% synced across 7+ AIs |
 | **Prompt-Only Safety & Self-Grading** — Agents skip tests or self-approve | Rust Policy Engine + Evidence Gate + Independent Cross-Provider Reviewer | Objective, reproducible verification |
 | **Hard-to-Share Team Workflows** — No standard packaging or validation | GitHub Packs (`ptechstack install github:owner/repo` + `new-pack`) | Reusable, auto-validated community libraries |
 
@@ -192,7 +192,7 @@ ptechstack init
 # Install the built-in 5 core skills, 5 workflows, and baseline safety policy (short alias)
 ptechstack add core
 
-# Compile ultra-lean Progressive Disclosure indexes to Claude Code, Gemini CLI, Codex, and ChatGPT Web
+# Compile ultra-lean Progressive Disclosure indexes to all 7 built-in AI platforms (+ custom YAML adapters)
 ptechstack sync --compact
 
 # Audit your always-on token footprint & per-turn token savings immediately
@@ -208,11 +208,11 @@ ptechstack add nextjs       # Next.js App Router, TS & perf/a11y
 ptechstack add python-ai    # Python AI/LLM evals & token safety
 ptechstack add rust         # Idiomatic Rust, async & unsafe review
 
-# Re-sync all 4 AI adapters in compact mode
+# Re-sync all 7+ AI adapters in compact mode
 ptechstack sync --compact
 ```
 
-### 4. Run Multi-Agent Tasks with Approval, Worktree Isolation & Evidence Gates (v0.2)
+### 4. Run Multi-Agent Tasks with Approval, Worktree Isolation, Handoff & Evidence Gates
 
 <p align="center">
   <img src="docs/images/task-lifecycle.svg" alt="Verifiable Multi-Agent Task Lifecycle and Verification Gate" width="100%" />
