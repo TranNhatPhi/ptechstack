@@ -16,6 +16,7 @@
     "test:helm": "node deploy/helm/verify-chart.mjs",
     "test:npm-cli": "node packages/npm-cli/test.mjs",
     "dashboard": "node apps/dashboard/server.mjs --path . --port 4173",
+    "benchmark": "node scripts/run-benchmark.mjs --write-doc",
     "validate:registry": "cargo run -p ptechstack-cli -- validate --registry ./registry",
     "typecheck": "pnpm -r --if-present typecheck"
   }

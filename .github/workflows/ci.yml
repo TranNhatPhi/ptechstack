@@ -98,3 +98,5 @@ jobs:
           cargo run -p ptechstack-cli -- sync --compact --path /tmp/import-smoke
           cargo run -p ptechstack-cli -- task create --id TASK-CI-1 --title "Handoff check" --objective "Verify pinned commit SHA handoff" --path /tmp/import-smoke
           cargo run -p ptechstack-cli -- handoff --task TASK-CI-1 --from claude-code --to gemini-cli --path /tmp/import-smoke --json
+          cargo build -p ptechstack-cli
+          node scripts/run-benchmark.mjs --bin ./target/debug/ptechstack --runs 1

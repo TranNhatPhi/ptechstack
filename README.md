@@ -437,7 +437,7 @@ ptechstack/
 
 ## Specification, Contributing, Governance & License
 
-Read the **[Ptechstack Ecosystem Specification v1.0](docs/SPECIFICATION.md)**, **[Architecture Overview](docs/architecture.md)**, [`CONTRIBUTING.md`](CONTRIBUTING.md), [`GOVERNANCE.md`](GOVERNANCE.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), and [`SECURITY.md`](SECURITY.md).
+Read the **[Ptechstack Ecosystem Specification v1.0](docs/SPECIFICATION.md)**, **[Architecture Overview](docs/architecture.md)**, **[Reproducible Benchmarks (v1.5.1)](docs/BENCHMARKS.md)**, [`CONTRIBUTING.md`](CONTRIBUTING.md), [`GOVERNANCE.md`](GOVERNANCE.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), and [`SECURITY.md`](SECURITY.md).
 Licensed under the **MIT License** — see [`LICENSE`](LICENSE).
 
 ---
