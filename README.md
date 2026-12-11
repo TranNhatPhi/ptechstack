@@ -137,6 +137,36 @@ cargo build --release -p ptechstack-cli
 
 </details>
 
+### 1b. Auto-Convert Existing `CLAUDE.md` / `.cursorrules` in 1 Command (`v1.1`)
+
+Already have a long `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, or `.cursorrules`? Preview and convert it into lazy-loaded `SKILL.md` skills automatically (saves a backup to `.ptechstack/backups/` before modifying anything):
+
+```bash
+npx ptechstack import ./CLAUDE.md --dry-run
+npx ptechstack import ./CLAUDE.md
+```
+
+<details open>
+<summary><strong>Live output from <code>npx ptechstack@1.1.0 import</code> (6,356 → 510 tokens/turn — 92.0% saved)</strong></summary>
+
+```text
+Ptechstack Import — Monolithic Rules -> Progressive Disclosure
+================================================================
+Source file:    ./CLAUDE.md
+Mode:           DRY RUN (no files modified)
+Extracted:      15 lazy-loaded skill(s), 0 root invariant(s)
+  - core-optimization-highlights-...       (~ 460 tokens, RW, implementation)
+  - architecture-multi-ai-sync-flow        (~  38 tokens, RO, architecture)
+  - supported-ai-adapters                  (~ 141 tokens, RW, implementation)
+  ...
+
+Before (monolithic always-on):  ~ 6356 tokens/turn
+After  (compact root index):    ~  510 tokens/turn
+Estimated per-turn savings:       92.0%
+```
+
+</details>
+
 ### 2. Initialize Ptechstack in your repository
 
 ```bash
