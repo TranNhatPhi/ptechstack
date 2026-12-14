@@ -1,6 +1,12 @@
 # Changelog — Ptechstack
 
-All notable milestones of **Ptechstack** from initial release through **v1.5.2**.
+All notable milestones of **Ptechstack** from initial release through **v1.6.0**.
+
+## [1.6.0] — Public Marketplace Trust Engine, Remote Index, Homebrew Tap & Automated VSIX Releases
+- **Community Pack Static Security Auditor (`ptechstack audit-pack <DIR>`)**: Scans any pack for symlink escapes, leaked credentials (`ghp_`, `github_pat_`, `AKIA`, PEM private keys), dangerous script payloads (`| sh`, `/dev/tcp/`, `nc -e`, `rm -rf /`), SemVer `ptechstack_compat` mismatches, and deprecation notices with a structured 0–100 score and risk level.
+- **Dependency Resolver & Pre-Install Security Gate (`ptechstack install` / `add`)**: Automatically resolves pack IDs/aliases from `marketplace/index.json`, runs `audit-pack` before registering (blocking critical findings unless `--force`), surfaces deprecation warnings, and recursively installs declared `dependencies` with cycle detection (`--no-deps` to skip).
+- **Live Remote Marketplace Index (`ptechstack marketplace --remote [--registry-url]`)**: Pure-Rust `reqwest` (`rustls-tls`) HTTPS client that fetches the latest live `marketplace/index.json` directly from GitHub or a custom team registry URL and caches it to `.ptechstack/marketplace-cache.json`.
+- **Homebrew Tap & VS Code / Open VSX Store Automation**: Added `scripts/publish-homebrew-tap.ps1` (creates/updates `TranNhatPhi/homebrew-tap` with live SHA-256 checksums), `scripts/publish-vscode-ext.ps1`, and automated `.vsix` packaging & optional Open VSX / VS Marketplace publishing in `.github/workflows/release.yml`.
 
 ## [1.5.2] — Complete Security Audit Remediation (PS-001 → PS-012 Closed)
 - **Worker Pure-Rust TLS (`reqwest` + `rustls-tls`) & Execution Limits (`PS-005`, `PS-011`)**: Replaced raw plaintext `TcpStream` HTTP client in `ptechstack-worker` with pure-Rust `rustls-tls` HTTPS client, enforcing `https://` for all remote non-loopback hosts, adding per-command execution timeout (`PTECHSTACK_JOB_TIMEOUT_SECS`, default 300s), 64 KiB output byte cap, and automatic secret redaction (`Bearer`, `ghp_`, `github_pat_`, `sk-`, `AKIA`).

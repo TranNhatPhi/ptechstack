@@ -38,12 +38,19 @@ async function loadChecksumText() {
   if (checksumsFile) {
     return fs.readFileSync(checksumsFile, "utf8");
   }
-  const url = `https://github.com/${repo}/releases/download/v${rawVersion}/checksums-sha256.txt`;
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`Failed to fetch ${url}: HTTP ${res.status}`);
+  const candidates = [
+    `https://github.com/${repo}/releases/download/v${rawVersion}/checksums.txt`,
+    `https://github.com/${repo}/releases/download/v${rawVersion}/checksums-sha256.txt`,
+  ];
+  let lastStatus = 0;
+  for (const url of candidates) {
+    const res = await fetch(url);
+    if (res.ok) return res.text();
+    lastStatus = res.status;
   }
-  return res.text();
+  throw new Error(
+    `Failed to fetch release checksums for v${rawVersion} (last HTTP ${lastStatus}). Tried checksums.txt and checksums-sha256.txt.`
+  );
 }
 
 const text = await loadChecksumText();

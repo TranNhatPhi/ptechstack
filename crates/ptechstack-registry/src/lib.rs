@@ -1,8 +1,14 @@
+pub mod audit;
 pub mod importer;
 pub mod loader;
 pub mod marketplace;
 pub mod signing;
 pub mod validator;
+
+pub use audit::{
+    audit_pack_dir, is_semver_compatible, load_pack_manifest, AuditFinding, AuditSeverity,
+    PackAuditReport, PackManifest,
+};
 
 pub use importer::{
     plan_monolithic_import, render_imported_skill_markdown, write_imported_skills, ImportPlan,

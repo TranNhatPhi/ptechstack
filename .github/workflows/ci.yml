@@ -74,6 +74,7 @@ jobs:
           cargo run -p ptechstack-cli -- doctor --json
           cargo run -p ptechstack-cli -- telemetry --limit 10
           cargo run -p ptechstack-cli -- marketplace --json
+          cargo run -p ptechstack-cli -- audit-pack --pack ./examples/ptechstack-claude-pack --json
 
           # Ed25519 asymmetric publisher signing + verification E2E
           mkdir -p /tmp/ed25519-keys

@@ -93,10 +93,22 @@ jobs:
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
     steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
       - uses: actions/download-artifact@v6
         with:
           path: artifacts
           merge-multiple: true
+
+      - name: Package VS Code / Cursor / Windsurf Extension (.vsix)
+        working-directory: extensions/vscode
+        run: |
+          node test.mjs
+          npx -y @vscode/vsce package --no-dependencies
+          cp ptechstack-vscode-*.vsix ../../artifacts/
 
       - name: Generate SHA-256 checksums
         working-directory: artifacts
@@ -109,6 +121,35 @@ jobs:
           files: |
             artifacts/ptechstack-*
             artifacts/checksums.txt
+
+  publish-vscode:
+    name: Publish VS Code / Open VSX Extension
+    needs: publish
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Package & publish to Open VSX / VS Marketplace (when tokens configured)
+        working-directory: extensions/vscode
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          npx -y @vscode/vsce package --no-dependencies
+          VSIX=$(ls ptechstack-vscode-*.vsix | head -n 1)
+          if [ -n "$OVSX_PAT" ]; then
+            npx -y ovsx publish "$VSIX" -p "$OVSX_PAT"
+          else
+            echo "OVSX_PAT not configured; skipping Open VSX publish."
+          fi
+          if [ -n "$VSCE_PAT" ]; then
+            npx -y @vscode/vsce publish --packagePath "$VSIX" -p "$VSCE_PAT"
+          else
+            echo "VSCE_PAT not configured; skipping Visual Studio Marketplace publish."
+          fi
 
   publish-npm:
     name: Publish ptechstack NPM Package

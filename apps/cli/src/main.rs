@@ -9,9 +9,10 @@ use ptechstack_eval::EvaluationEngine;
 use ptechstack_mcp::McpServer;
 use ptechstack_policy::{RbacAction, RbacEnforcer, WorkspaceRole};
 use ptechstack_registry::{
-    generate_ed25519_keypair, load_marketplace_index, plan_monolithic_import, search_marketplace,
-    sign_pack_dir, sign_pack_dir_ed25519, verify_pack_dir_with_keys, write_imported_skills,
-    write_pack_signature, Registry, ValidationSeverity, Validator,
+    audit_pack_dir, generate_ed25519_keypair, load_marketplace_index, plan_monolithic_import,
+    search_marketplace, sign_pack_dir, sign_pack_dir_ed25519, verify_pack_dir_with_keys,
+    write_imported_skills, write_pack_signature, AuditSeverity, MarketplaceIndex, Registry,
+    ValidationSeverity, Validator,
 };
 use ptechstack_workflow::{
     build_handoff_packet, detect_git_head_sha, render_handoff_markdown, save_handoff_packet,
@@ -19,11 +20,15 @@ use ptechstack_workflow::{
     WorkflowEngine, WorktreeManager,
 };
 use serde_json::json;
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use walkdir::WalkDir;
+
+const DEFAULT_REMOTE_MARKETPLACE_URL: &str =
+    "https://raw.githubusercontent.com/TranNhatPhi/ptechstack/main/marketplace/index.json";
 
 #[derive(Parser)]
 #[command(
@@ -175,13 +180,19 @@ enum Commands {
     /// Install a community or official Ptechstack skill pack (e.g. `ptechstack add claude`, `nextjs`, `rust`, `core`, or `github:owner/repo`)
     #[command(visible_alias = "add")]
     Install {
-        /// Pack alias (core, claude, nextjs, python-ai, rust, template), github:owner/repo[@ref], git URL, or ./local-pack
+        /// Pack alias/id from marketplace/index.json, github:owner/repo[@ref], git URL, or ./local-pack
         source: String,
         #[arg(long, default_value = ".")]
         path: PathBuf,
         /// Optional subdirectory inside the pack repository containing skills/workflows/policies
         #[arg(long)]
         subdir: Option<String>,
+        /// Skip static security audit / SemVer compatibility failure gate (not recommended)
+        #[arg(long)]
+        force: bool,
+        /// Do not recursively install declared pack dependencies
+        #[arg(long)]
+        no_deps: bool,
     },
 
     /// Compile one-source-of-truth skills, workflows, and policies into native AI adapter files
@@ -412,12 +423,26 @@ enum Commands {
         json: bool,
     },
 
-    /// Browse and search the open Community Marketplace Registry (marketplace/index.json + workspace overrides)
+    /// Browse and search the open Community Marketplace Registry (local embedded index, or --remote live from GitHub/custom URL)
     Marketplace {
         /// Optional search query (matches pack id, alias, author, tag, category, or skill)
         query: Option<String>,
         #[arg(long, default_value = ".")]
         path: PathBuf,
+        /// Fetch the latest live marketplace/index.json over HTTPS TLS and cache locally
+        #[arg(long)]
+        remote: bool,
+        /// Custom HTTPS marketplace index URL (implies --remote)
+        #[arg(long)]
+        registry_url: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Static security, symlink, secret-leak & SemVer compatibility audit for any Community Pack directory
+    AuditPack {
+        #[arg(long, default_value = ".")]
+        pack: PathBuf,
         #[arg(long)]
         json: bool,
     },
@@ -557,7 +582,12 @@ fn main() -> Result<()> {
             source,
             path,
             subdir,
-        } => cmd_install(&path, &source, subdir),
+            force,
+            no_deps,
+        } => {
+            let mut visited = HashSet::new();
+            cmd_install_recursive(&path, &source, subdir, force, no_deps, &mut visited)
+        }
         Commands::Sync {
             path,
             target,
@@ -645,9 +675,20 @@ fn main() -> Result<()> {
             path,
             json,
         } => cmd_handoff(&path, &task, &from, &to, max_tokens, json),
-        Commands::Marketplace { query, path, json } => {
-            cmd_marketplace(&path, query.as_deref().unwrap_or(""), json)
-        }
+        Commands::Marketplace {
+            query,
+            path,
+            remote,
+            registry_url,
+            json,
+        } => cmd_marketplace(
+            &path,
+            query.as_deref().unwrap_or(""),
+            remote || registry_url.is_some(),
+            registry_url.as_deref(),
+            json,
+        ),
+        Commands::AuditPack { pack, json } => cmd_audit_pack(&pack, json),
         Commands::Adapters { path, json } => cmd_adapters(&path, json),
     }
 }
@@ -962,8 +1003,41 @@ fn cmd_init(root: &Path, name: Option<String>, from_registry: Option<PathBuf>) -
     Ok(())
 }
 
-fn cmd_install(root: &Path, source: &str, subdir: Option<String>) -> Result<()> {
-    let (resolved_source, subdir) = resolve_pack_alias(source, subdir);
+fn cmd_install_recursive(
+    root: &Path,
+    source: &str,
+    subdir: Option<String>,
+    force: bool,
+    no_deps: bool,
+    visited: &mut HashSet<String>,
+) -> Result<()> {
+    // Resolve pack alias/id from built-in shortcuts OR open marketplace/index.json
+    let market_index = load_marketplace_index(root);
+    let market_match = market_index.packs.iter().find(|p| {
+        p.id.eq_ignore_ascii_case(source.trim())
+            || p.alias
+                .as_deref()
+                .is_some_and(|a| a.eq_ignore_ascii_case(source.trim()))
+    });
+
+    let (resolved_source, subdir) = if let Some(mp) = market_match {
+        if let Some(dep_notice) = &mp.deprecated {
+            eprintln!(
+                "[WARN] Pack '{}' is deprecated: {}{}",
+                mp.id,
+                dep_notice.reason,
+                dep_notice
+                    .replacement
+                    .as_deref()
+                    .map(|r| format!(" (use '{r}' instead)"))
+                    .unwrap_or_default()
+            );
+        }
+        (mp.source.clone(), subdir.or_else(|| mp.subdir.clone()))
+    } else {
+        resolve_pack_alias(source, subdir)
+    };
+
     let mut config = load_or_default_config(root)?;
     let parsed = parse_pack_source(&resolved_source)?;
     let kind = parsed.kind;
@@ -971,6 +1045,10 @@ fn cmd_install(root: &Path, source: &str, subdir: Option<String>) -> Result<()> 
     let location = parsed.location;
     let git_url = parsed.git_url;
     let git_ref = parsed.git_ref;
+
+    if !visited.insert(pack_name.clone()) {
+        return Ok(());
+    }
 
     let packs_dir = root.join(".ptechstack").join("packs");
     fs::create_dir_all(&packs_dir)?;
@@ -1009,11 +1087,28 @@ fn cmd_install(root: &Path, source: &str, subdir: Option<String>) -> Result<()> 
         }
     }
 
-    // Security gate: validate third-party pack before registering it.
+    // Security & SemVer compatibility audit gate before registration
     let load_root = match &subdir {
         Some(sub) => dest.join(sub),
         None => dest.clone(),
     };
+    let audit_report = audit_pack_dir(&load_root, env!("CARGO_PKG_VERSION"))?;
+    if !audit_report.passed && !force {
+        let _ = fs::remove_dir_all(&dest);
+        for f in &audit_report.findings {
+            if matches!(f.severity, AuditSeverity::Critical | AuditSeverity::High) {
+                eprintln!("[{:?}] {} ({}) — {}", f.severity, f.code, f.path, f.message);
+            }
+        }
+        bail!(
+            "Rejected pack '{}' due to failed security/compatibility audit (risk={}, score={}/100). Re-run with --force only if you trust the source.",
+            pack_name,
+            audit_report.risk_level,
+            audit_report.score
+        );
+    }
+
+    // Schema validation gate before registering pack
     let pack_registry = Registry::load_from_dir(&load_root)
         .with_context(|| format!("Failed to load installed pack at {}", load_root.display()))?;
     let report = Validator::validate(&pack_registry);
@@ -1029,6 +1124,34 @@ fn cmd_install(root: &Path, source: &str, subdir: Option<String>) -> Result<()> 
         );
     }
 
+    // Resolve and install declared dependencies (from ptechstack-pack.yaml or marketplace/index.json)
+    if !no_deps {
+        let mut deps: Vec<String> = audit_report
+            .manifest
+            .as_ref()
+            .map(|m| m.dependencies.clone())
+            .unwrap_or_default();
+        if let Some(mp) = market_match {
+            for d in &mp.dependencies {
+                if !deps.contains(d) {
+                    deps.push(d.clone());
+                }
+            }
+        }
+        for dep in deps {
+            let already_installed = config
+                .installed_packs
+                .iter()
+                .any(|p| p.name.eq_ignore_ascii_case(&dep));
+            if !already_installed && !visited.contains(&dep) {
+                println!("Resolving dependency '{dep}' for pack '{pack_name}'...");
+                cmd_install_recursive(root, &dep, None, force, no_deps, visited)?;
+                // Reload config after dependency updated ptechstack.yaml
+                config = load_or_default_config(root)?;
+            }
+        }
+    }
+
     config.installed_packs.retain(|p| p.name != pack_name);
     config.installed_packs.push(RegistrySource {
         name: pack_name.clone(),
@@ -1041,8 +1164,10 @@ fn cmd_install(root: &Path, source: &str, subdir: Option<String>) -> Result<()> 
     fs::write(&config_path, serde_yaml::to_string(&config)?)?;
 
     println!(
-        "Installed pack '{}' ({} skills, {} workflows, {} policies). Run `ptechstack sync` to compile to AI adapters.",
+        "Installed pack '{}' (audit={}/100 [{}], {} skills, {} workflows, {} policies). Run `ptechstack sync` to compile to AI adapters.",
         pack_name,
+        audit_report.score,
+        audit_report.risk_level,
         pack_registry.skills.len(),
         pack_registry.workflows.len(),
         pack_registry.policies.len()
@@ -1798,13 +1923,62 @@ fn cmd_handoff(
     Ok(())
 }
 
-fn cmd_marketplace(root: &Path, query: &str, as_json: bool) -> Result<()> {
-    let index = load_marketplace_index(root);
+fn fetch_remote_marketplace_index(root: &Path, url: &str) -> Result<MarketplaceIndex> {
+    let trimmed = url.trim();
+    let is_local =
+        trimmed.starts_with("http://127.0.0.1") || trimmed.starts_with("http://localhost");
+    if !trimmed.starts_with("https://") && !is_local {
+        bail!("Refusing non-HTTPS remote marketplace URL '{trimmed}'. Use https://.");
+    }
+    let client = reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(15))
+        .user_agent(format!("ptechstack/{}", env!("CARGO_PKG_VERSION")))
+        .build()
+        .context("Failed to initialize HTTPS client")?;
+    let resp = client
+        .get(trimmed)
+        .send()
+        .with_context(|| format!("Failed to fetch remote marketplace index from {trimmed}"))?;
+    if !resp.status().is_success() {
+        bail!(
+            "Remote marketplace returned HTTP {} for {}",
+            resp.status(),
+            trimmed
+        );
+    }
+    let index: MarketplaceIndex = resp
+        .json()
+        .context("Remote marketplace index is not valid MarketplaceIndex JSON")?;
+
+    // Cache fetched index locally under .ptechstack/marketplace-cache.json
+    let cache_dir = root.join(".ptechstack");
+    let _ = fs::create_dir_all(&cache_dir);
+    if let Ok(pretty) = serde_json::to_string_pretty(&index) {
+        let _ = fs::write(cache_dir.join("marketplace-cache.json"), pretty);
+    }
+    Ok(index)
+}
+
+fn cmd_marketplace(
+    root: &Path,
+    query: &str,
+    remote: bool,
+    registry_url: Option<&str>,
+    as_json: bool,
+) -> Result<()> {
+    let (source_label, index) = if remote {
+        let url = registry_url.unwrap_or(DEFAULT_REMOTE_MARKETPLACE_URL);
+        let fetched = fetch_remote_marketplace_index(root, url)?;
+        (format!("remote:{url}"), fetched)
+    } else {
+        ("local/embedded".to_string(), load_marketplace_index(root))
+    };
     let matches = search_marketplace(&index, query);
     if as_json {
         println!(
             "{}",
             serde_json::to_string_pretty(&json!({
+                "source": source_label,
                 "schema_version": index.schema_version,
                 "updated_at": index.updated_at,
                 "query": query,
@@ -1816,11 +1990,12 @@ fn cmd_marketplace(root: &Path, query: &str, as_json: bool) -> Result<()> {
     }
 
     println!(
-        "Ptechstack Open Community Marketplace (schema v{}, {} pack(s))",
+        "Ptechstack Open Community Marketplace (schema v{}, source={}, {} pack(s))",
         index.schema_version,
+        source_label,
         matches.len()
     );
-    println!("================================================================");
+    println!("========================================================================");
     for pack in &matches {
         let badge = if pack.verified { "verified" } else { &pack.tier };
         let alias = pack
@@ -1829,14 +2004,51 @@ fn cmd_marketplace(root: &Path, query: &str, as_json: bool) -> Result<()> {
             .map(|a| format!(" (alias: `ptechstack add {a}`)"))
             .unwrap_or_default();
         println!(
-            "  - {} [{}] by @{}{}",
-            pack.id, badge, pack.author, alias
+            "  - {} v{} [{}] by @{}{}",
+            pack.id, pack.version, badge, pack.author, alias
         );
         println!("    {}", pack.description);
+        if let Some(compat) = &pack.ptechstack_compat {
+            println!("    Compat: {compat} | Deps: {}", if pack.dependencies.is_empty() { "none".to_string() } else { pack.dependencies.join(", ") });
+        }
         println!("    Install: ptechstack install {}", pack.source);
     }
     if matches.is_empty() {
         println!("  No packs matched '{query}'. Contribute yours via PR to marketplace/index.json!");
+    }
+    Ok(())
+}
+
+fn cmd_audit_pack(pack_dir: &Path, as_json: bool) -> Result<()> {
+    let report = audit_pack_dir(pack_dir, env!("CARGO_PKG_VERSION"))?;
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        println!(
+            "Ptechstack Community Pack Security Audit — {} (score {}/100, risk={})",
+            if report.passed { "PASSED" } else { "FAILED" },
+            report.score,
+            report.risk_level
+        );
+        println!("==================================================================");
+        println!(
+            "  Pack: {} | Files scanned: {} | Compat OK: {} | Signed: {}",
+            report.pack_dir, report.files_scanned, report.compat_ok, report.signature_present
+        );
+        if report.findings.is_empty() {
+            println!("  No issues detected.");
+        } else {
+            for f in &report.findings {
+                println!("  [{:?}] {} ({}) — {}", f.severity, f.code, f.path, f.message);
+            }
+        }
+    }
+    if !report.passed {
+        bail!(
+            "Pack audit failed with risk_level='{}' (score {}/100).",
+            report.risk_level,
+            report.score
+        );
     }
     Ok(())
 }

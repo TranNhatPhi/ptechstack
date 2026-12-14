@@ -1,22 +1,24 @@
-# Ptechstack VS Code / Cursor / Windsurf Extension
+# Ptechstack — Multi-AI Workflow & Token Optimizer (VS Code / Cursor / Windsurf)
 
-Zero-dependency IDE bridge bringing **Ptechstack** directly into **VS Code**, **Cursor**, and **Windsurf**:
-- **Live Status Bar**: Displays synced AI adapters (`4/4 AIs`) and always-on token footprint (`~377 tok`).
-- **Sidebar Activity View (`Ptechstack Explorer`)**: Inspect workspace Skills, Workflows, and active Task Contracts.
-- **Command Palette Integration**:
+Manage **Agent Skills**, **Progressive Disclosure token budgets (~86–93% savings)**, **7+ AI adapter sync** (Claude Code, Gemini CLI, OpenAI Codex, ChatGPT Web, Cursor, GitHub Copilot, Windsurf + Custom YAML Adapters), and workspace diagnostics right from your editor sidebar and status bar.
+
+## Features
+- **Live Status Bar Widget**: Displays synced AI adapters (`X/7 AIs`) and average always-on token overhead (`~335 tok`).
+- **Workspace Explorer Sidebar**: Browse Skills, Workflows, and active Task Contracts directly in VS Code, Cursor, or Windsurf.
+- **One-Click Commands (`Ctrl+Shift+P` → `Ptechstack`)**:
   - `Ptechstack: Run Doctor & Auto-Fix (Grade A)`
-  - `Ptechstack: Sync All 4 AI Adapters (Compact)`
+  - `Ptechstack: Sync All 7+ AI Adapters (Compact)`
   - `Ptechstack: Show Token Budget Report`
   - `Ptechstack: Run Evaluation Benchmark`
   - `Ptechstack: Open Local Web Dashboard`
-  - `Ptechstack: Refresh Sidebar Explorer`
 
-## Local Development / Packaging
-
+## Requirements
+Install the Ptechstack CLI once (zero Rust required):
 ```bash
-# Verify extension manifest, TreeDataProvider & command registrations
-node extensions/vscode/test.mjs
-
-# Package as a .vsix for VS Code / Cursor / Windsurf
-cd extensions/vscode && npx @vscode/vsce package
+npm install -g ptechstack
+# or macOS/Linux via Homebrew:
+brew tap TranNhatPhi/tap && brew install ptechstack
 ```
+
+- **Website & Live Marketplace**: https://trannhatphi.github.io/ptechstack/
+- **Source & Issues**: https://github.com/TranNhatPhi/ptechstack
