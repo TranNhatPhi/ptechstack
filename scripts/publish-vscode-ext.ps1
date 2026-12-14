@@ -12,7 +12,7 @@ param(
   [string]$VsceToken = $env:VSCE_PAT
 )
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 $extDir = Join-Path (Split-Path -Parent $PSScriptRoot) "extensions\vscode"
 
 Push-Location $extDir

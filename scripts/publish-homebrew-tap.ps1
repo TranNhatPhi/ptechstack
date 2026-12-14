@@ -12,7 +12,7 @@ param(
   [string]$TapRepo = "homebrew-tap"
 )
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 $cleanVer = $Version.TrimStart("v")
 $root = Split-Path -Parent $PSScriptRoot
 
@@ -22,7 +22,7 @@ if ($LASTEXITCODE -ne 0) { throw "Failed to generate Homebrew formula." }
 
 $tapFull = "$Owner/$TapRepo"
 $exists = $true
-gh repo view $tapFull *> $null
+cmd /c "gh repo view $tapFull >NUL 2>&1"
 if ($LASTEXITCODE -ne 0) { $exists = $false }
 
 if (-not $exists) {
@@ -56,5 +56,5 @@ try {
     Pop-Location
   }
 } finally {
-  if (Test-Path $tmpDir) { Remove-Item $tmpDir -Recurse -Force }
+  if (Test-Path $tmpDir) { Remove-Item $tmpDir -Recurse -Force -ErrorAction SilentlyContinue }
 }
