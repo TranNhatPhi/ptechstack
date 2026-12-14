@@ -1,0 +1,13 @@
+id: zed
+name: Zed
+author: community
+version: 1.0.0
+description: Declarative Progressive Disclosure adapter for Zed (.rules + .zed/skills/). Copy to .ptechstack/adapters/zed.yaml and run `ptechstack sync --compact`.
+root_index_path: .rules
+skills_dir: .zed/skills
+skill_file_pattern: "{name}.md"
+skill_frontmatter: |
+  name: {name}
+  version: {version}
+  mode: {mode}
+  description: {description}
