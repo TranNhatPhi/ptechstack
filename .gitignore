@@ -17,6 +17,7 @@ packages/npm-cli/vendor/
 .ptechstack/telemetry/
 .ptechstack/evaluations/
 .ptechstack/backups/
+.ptechstack/marketplace-cache.json
 
 # OS / Editor
 .DS_Store

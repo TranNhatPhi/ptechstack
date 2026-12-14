@@ -1,6 +1,6 @@
 # Ptechstack Reproducible Benchmarks
 
-> **Measured with**: `ptechstack 1.5.1` · **Date**: `2026-12-11` · **Environment**: `win32 x64` (`Intel(R) Xeon(R) CPU E5-2699 v3 @ 2.30GHz`) · **Iterations**: median of 5 runs
+> **Measured with**: `ptechstack 1.6.0` · **Date**: `2026-12-14` · **Environment**: `win32 x64` (`Intel(R) Xeon(R) CPU E5-2699 v3 @ 2.30GHz`) · **Iterations**: median of 3 runs
 >
 > Reproduce these exact numbers on your own machine anytime:
 > ```bash
@@ -15,10 +15,10 @@ Compares always-on input tokens per chat turn **before** vs. **after** splitting
 
 | Corpus / Fixture | Lazy Skills Extracted | Before (Always-On) | After (Compact Index) | Always-On Savings | Median Latency |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| Small Startup (Next.js App Router) | 4 | ~699 | ~328 | **53.1%** | 79.1 ms |
-| Medium Backend (Rust Axum + Postgres) | 5 | ~1,008 | ~392 | **61.1%** | 92.1 ms |
-| Large Enterprise Polyglot Monorepo | 8 | ~1,578 | ~455 | **71.2%** | 83.4 ms |
-| Real Repo Document (Ptechstack README.md) | 15 | ~7,755 | ~510 | **93.4%** | 82.2 ms |
+| Small Startup (Next.js App Router) | 4 | ~699 | ~328 | **53.1%** | 103.3 ms |
+| Medium Backend (Rust Axum + Postgres) | 5 | ~1,008 | ~392 | **61.1%** | 89.6 ms |
+| Large Enterprise Polyglot Monorepo | 8 | ~1,578 | ~455 | **71.2%** | 89.5 ms |
+| Real Repo Document (Ptechstack README.md) | 15 | ~7,905 | ~510 | **93.5%** | 87 ms |
 
 ---
 
@@ -26,13 +26,13 @@ Compares always-on input tokens per chat turn **before** vs. **after** splitting
 
 Measured on a fresh workspace initialized with Ptechstack's built-in 5-skill core registry + 1 declarative custom adapter (`cline.yaml`):
 
-| Operation | Median Latency (5 runs) | Measured Output |
+| Operation | Median Latency (3 runs) | Measured Output |
 | --- | :---: | --- |
-| `ptechstack validate` | **87.3 ms** | All core skills, workflows & policies validated |
-| `ptechstack sync --compact` | **408.3 ms** | Compiled all synced AI platforms + custom YAML adapter |
-| `ptechstack budget --json` | **87 ms** | **~2,445 → ~335 tokens/turn (86.3% saved)** |
-| `ptechstack eval --json` | **110.8 ms** | **Grade A (100/100)** |
-| `ptechstack handoff --json` | **642.4 ms** | Typed packet **~103 tokens** (capped at 2,000, anchored to `pinned_commit_sha`) |
+| `ptechstack validate` | **101.9 ms** | All core skills, workflows & policies validated |
+| `ptechstack sync --compact` | **410.3 ms** | Compiled all synced AI platforms + custom YAML adapter |
+| `ptechstack budget --json` | **98.5 ms** | **~2,445 → ~335 tokens/turn (86.3% saved)** |
+| `ptechstack eval --json` | **115.9 ms** | **Grade A (100/100)** |
+| `ptechstack handoff --json` | **959.8 ms** | Typed packet **~103 tokens** (capped at 2,000, anchored to `pinned_commit_sha`) |
 
 ---
 

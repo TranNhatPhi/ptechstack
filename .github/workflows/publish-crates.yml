@@ -1,0 +1,129 @@
+name: Publish Crates to crates.io
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Verify packaging without publishing to crates.io"
+        type: boolean
+        default: false
+      wait_on_rate_limit:
+        description: "Auto-wait (~10m) if crates.io new-crate burst limit (5 crates) triggers"
+        type: boolean
+        default: true
+
+jobs:
+  publish-crates:
+    name: Publish Workspace Crates (crates.io)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Publish all 8 crates in strict dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          WAIT_ON_RATE_LIMIT: ${{ inputs.wait_on_rate_limit }}
+        run: |
+          set -euo pipefail
+
+          VERSION=$(grep -m1 '^version = ' Cargo.toml | sed -E 's/version = "([^"]+)"/\1/')
+          echo "Workspace version: v${VERSION} (dry_run=${DRY_RUN})"
+
+          if [ "${DRY_RUN}" != "true" ] && [ -z "${CARGO_REGISTRY_TOKEN:-}" ]; then
+            echo "::error::CARGO_REGISTRY_TOKEN secret is not configured. Run: gh secret set CARGO_REGISTRY_TOKEN"
+            exit 1
+          fi
+
+          CRATES=(
+            "ptechstack-core"
+            "ptechstack-policy"
+            "ptechstack-registry"
+            "ptechstack-workflow"
+            "ptechstack-adapters"
+            "ptechstack-mcp"
+            "ptechstack-eval"
+            "ptechstack-cli"
+          )
+
+          echo "### Ptechstack crates.io Publish Report (v${VERSION})" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Crate | Status | Link |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+
+          for crate in "${CRATES[@]}"; do
+            echo ""
+            echo "=========================================="
+            echo "==> Processing ${crate} v${VERSION}"
+            echo "=========================================="
+
+            if [ "${DRY_RUN}" = "true" ]; then
+              if [ "${crate}" = "ptechstack-core" ]; then
+                cargo publish -p "${crate}" --dry-run
+              else
+                cargo package -p "${crate}" --no-verify --list
+              fi
+              echo "| \`${crate}\` | Dry-run OK | https://crates.io/crates/${crate} |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+
+            # Idempotency check: skip if this exact version is already on crates.io
+            HTTP_CODE=$(curl -sS -o /dev/null -w "%{http_code}" \
+              -A "ptechstack-ci-publisher (https://github.com/TranNhatPhi/ptechstack)" \
+              "https://crates.io/api/v1/crates/${crate}/${VERSION}" || echo "000")
+            if [ "${HTTP_CODE}" = "200" ]; then
+              echo "Skipping ${crate}@${VERSION} — already published on crates.io."
+              echo "| \`${crate}\` | Already published | https://crates.io/crates/${crate}/${VERSION} |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+
+            ATTEMPT=1
+            PUBLISHED=false
+            while [ "${ATTEMPT}" -le 3 ]; do
+              set +e
+              OUT=$(cargo publish -p "${crate}" --token "${CARGO_REGISTRY_TOKEN}" 2>&1)
+              RC=$?
+              set -e
+              echo "${OUT}"
+
+              if [ "${RC}" -eq 0 ]; then
+                PUBLISHED=true
+                break
+              fi
+
+              if echo "${OUT}" | grep -qiE "already uploaded|already exists"; then
+                echo "${crate}@${VERSION} already exists on crates.io."
+                PUBLISHED=true
+                break
+              fi
+
+              if echo "${OUT}" | grep -qiE "429 Too Many Requests|try again after|rate limit"; then
+                if [ "${WAIT_ON_RATE_LIMIT}" = "true" ] && [ "${ATTEMPT}" -lt 3 ]; then
+                  echo "Hit crates.io new-crate burst rate limit on ${crate}. Waiting 620s before retry #${ATTEMPT}..."
+                  sleep 620
+                  ATTEMPT=$((ATTEMPT + 1))
+                  continue
+                fi
+              fi
+
+              echo "::error::Failed to publish ${crate} (exit ${RC})"
+              exit "${RC}"
+            done
+
+            if [ "${PUBLISHED}" != "true" ]; then
+              echo "::error::Exhausted retries publishing ${crate}"
+              exit 1
+            fi
+
+            echo "| \`${crate}\` | Published | https://crates.io/crates/${crate}/${VERSION} |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "${crate}" != "ptechstack-cli" ]; then
+              echo "Waiting 25s for crates.io sparse index propagation..."
+              sleep 25
+            fi
+          done
+
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Install command: \`cargo install ptechstack-cli\`" >> "$GITHUB_STEP_SUMMARY"

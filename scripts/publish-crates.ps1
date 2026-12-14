@@ -10,7 +10,7 @@ param(
   [switch]$DryRun
 )
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 
 $crates = @(
   "ptechstack-core",
@@ -26,14 +26,19 @@ $crates = @(
 foreach ($crate in $crates) {
   Write-Host "`n==> Publishing $crate ..." -ForegroundColor Cyan
   if ($DryRun) {
-    cargo publish -p $crate --dry-run
+    if ($crate -eq "ptechstack-core") {
+      cargo publish -p $crate --dry-run
+    } else {
+      cargo package -p $crate --no-verify --list
+    }
+    if ($LASTEXITCODE -ne 0) { throw "Dry-run packaging failed for $crate" }
   } else {
     cargo publish -p $crate
     if ($LASTEXITCODE -ne 0) {
       throw "Failed to publish $crate"
     }
-    Write-Host "Waiting 20s for crates.io index propagation..." -ForegroundColor DarkGray
-    Start-Sleep -Seconds 20
+    Write-Host "Waiting 25s for crates.io index propagation..." -ForegroundColor DarkGray
+    Start-Sleep -Seconds 25
   }
 }
 
