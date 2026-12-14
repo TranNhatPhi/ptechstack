@@ -45,8 +45,12 @@ function probeBinaryVersion(binPath) {
 }
 
 function discoverBinary() {
-  const explicit = getArg("--bin", process.env.PTECHSTACK_BIN || "");
-  if (explicit) {
+  const explicitRaw = getArg("--bin", process.env.PTECHSTACK_BIN || "");
+  if (explicitRaw) {
+    const explicit =
+      explicitRaw.includes("/") || explicitRaw.includes("\\") || fs.existsSync(explicitRaw)
+        ? path.resolve(explicitRaw)
+        : explicitRaw;
     const ver = probeBinaryVersion(explicit);
     if (!ver) throw new Error(`Specified --bin failed to execute: ${explicit}`);
     return { bin: explicit, version: ver };
@@ -96,8 +100,9 @@ function runCli(bin, cliArgs, cwd) {
   const res = spawnSync(bin, cliArgs, { cwd, encoding: "utf8" });
   const elapsedMs = performance.now() - t0;
   if (res.status !== 0) {
+    const errMsg = res.error ? `\nerror: ${res.error.message}` : "";
     throw new Error(
-      `Command failed: ${bin} ${cliArgs.join(" ")}\nstdout: ${res.stdout}\nstderr: ${res.stderr}`
+      `Command failed: ${bin} ${cliArgs.join(" ")}${errMsg}\nstdout: ${res.stdout}\nstderr: ${res.stderr}`
     );
   }
   return { stdout: res.stdout, stderr: res.stderr, elapsedMs };
