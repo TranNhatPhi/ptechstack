@@ -11,11 +11,12 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/ptechstack"><img src="https://img.shields.io/npm/v/ptechstack?color=cb3837&logo=npm" alt="npm" /></a>
-  <a href="https://trannhatphi.github.io/ptechstack"><img src="https://img.shields.io/badge/Website-Live%20Calculator-22d3ee?style=flat" alt="Website" /></a>
+  <a href="https://marketplace.visualstudio.com/items?itemName=trannhatphi.ptechstack-vscode"><img src="https://img.shields.io/visual-studio-marketplace/v/trannhatphi.ptechstack-vscode?label=VS%20Code%20Marketplace&logo=visualstudiocode&color=007acc" alt="VS Code Marketplace" /></a>
+  <a href="https://open-vsx.org/extension/trannhatphi/ptechstack-vscode"><img src="https://img.shields.io/open-vsx/v/trannhatphi/ptechstack-vscode?label=Open%20VSX%20(Cursor%2FWindsurf)&color=a855f7" alt="Open VSX" /></a>
+  <a href="https://github.com/TranNhatPhi/homebrew-tap"><img src="https://img.shields.io/badge/Homebrew-TranNhatPhi%2Ftap-f59e0b?logo=homebrew&logoColor=white" alt="Homebrew Tap" /></a>
+  <a href="https://trannhatphi.github.io/ptechstack"><img src="https://img.shields.io/badge/Website-Live%20Ecosystem%20Hub-22d3ee?style=flat" alt="Website" /></a>
   <a href="https://github.com/TranNhatPhi/ptechstack/actions/workflows/ci.yml"><img src="https://github.com/TranNhatPhi/ptechstack/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/TranNhatPhi/ptechstack/releases"><img src="https://img.shields.io/github/v/release/TranNhatPhi/ptechstack" alt="Release" /></a>
-  <img src="https://img.shields.io/badge/Always--On%20Tokens--88.6%25-10b981?style=flat" alt="Token Savings" />
-  <img src="https://img.shields.io/badge/Adapters-7%20AI%20Platforms-6366f1?style=flat" alt="7 AI Adapters" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
 </p>
 
